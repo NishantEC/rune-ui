@@ -4,6 +4,12 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 and 0.11.0 keep `53f6d36a`.
 
+## Unreleased
+
+- **response** 0.10.0: the streaming caret sits at the end of the last text line (trailing whitespace is trimmed first); an unclosed code fence is left alone.
+- **context** 0.11.0: `Face::Words`, the share in words ("62% context") with no ring or bar, in the warning and danger inks as the ring.
+- **style**: optional theme number `control-shadow` (0 to 1, 1 when left out) scales the contact shadow of the raised, ink, danger and chip materials; at 0 raised and chip get a rim in the line colour instead. `MaterialColors` gained `control_shadow`.
+
 ## 0.11.0
 
 The parts of a three-column agent window (a sidebar, a conversation, a tabbed pane), a command palette, toasts with Undo and denser
