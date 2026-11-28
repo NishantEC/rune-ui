@@ -9,6 +9,7 @@ one Rune rev per release (`RUNE_REV`); 0.10.0 and 0.11.0 keep `53f6d36a`.
 - **response** 0.10.0: the streaming caret sits at the end of the last text line (trailing whitespace is trimmed first); an unclosed code fence is left alone.
 - **context** 0.11.0: `Face::Words`, the share in words ("62% context") with no ring or bar, in the warning and danger inks as the ring.
 - **style**: optional theme number `control-shadow` (0 to 1, 1 when left out) scales the contact shadow of the raised, ink, danger and chip materials; at 0 raised and chip get a rim in the line colour instead. `MaterialColors` gained `control_shadow`.
+- **diff** 0.11.0: the right edge of the open file's lines fades out (24 points), so a line running past the box shows it goes on.
 
 ## 0.11.0
 
