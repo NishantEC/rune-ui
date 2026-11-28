@@ -11,6 +11,8 @@ one Rune rev per release (`RUNE_REV`); 0.10.0 and 0.11.0 keep `53f6d36a`.
   returns the hit area round it (role `none`), so a `.label(..)` or `.checked(..)` added after `build` landed on the wrapper and
   assistive technology read an unnamed or stateless button inside a named box. (The gallery's `snapshot.txt` needs regenerating for
   the two new stories, Named and Toggle.)
+- **Conversation** 0.10.0: `.live(false)` takes the log's polite live region off (for a conversation an agent streams into, where
+  every token would be read out); announce the turn once it ends instead.
 
 ## 0.11.0
 
