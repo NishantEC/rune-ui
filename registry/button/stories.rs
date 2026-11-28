@@ -34,6 +34,8 @@ fn shapes<S: 'static>(c: &mut Ctx<S>) -> rune::El {
     items.push(spec(t, "Icon and words", Button::<S>::new("button-icon", "New item").icon(&icons::PLUS).build(t)));
     items.push(spec(t, "Icon only", Button::<S>::new("button-icon-only", "Settings").variant(ButtonVariant::Ghost).icon_only(&icons::GEAR).build(t)));
     items.push(spec(t, "Selected", Button::<S>::new("button-selected", "Pinned").variant(ButtonVariant::Secondary).selected(true).build(t)));
+    items.push(spec(t, "Named", Button::<S>::new("button-named", "Stop").variant(ButtonVariant::Secondary).name("Stop Kitten 1").build(t)));
+    items.push(spec(t, "Toggle", Button::<S>::new("button-toggle", "Mon").variant(ButtonVariant::Secondary).name("Monday").toggle(true).build(t)));
     items.push(spec(t, "Destructive", Button::<S>::new("button-delete", "Delete").variant(ButtonVariant::Destructive).icon(&icons::TRASH).build(t)));
     specs(t, items)
 }

@@ -4,6 +4,14 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 and 0.11.0 keep `53f6d36a`.
 
+## Unreleased
+
+- **Button** 0.9.0: `.name(words)` gives the control a name that says what it acts on ("Stop Kitten 1" on a button that reads
+  "Stop"), and `.toggle(on)` makes it a toggle button (`checked`) without the selected look. Both are set on the face: `build`
+  returns the hit area round it (role `none`), so a `.label(..)` or `.checked(..)` added after `build` landed on the wrapper and
+  assistive technology read an unnamed or stateless button inside a named box. (The gallery's `snapshot.txt` needs regenerating for
+  the two new stories, Named and Toggle.)
+
 ## 0.11.0
 
 The parts of a three-column agent window (a sidebar, a conversation, a tabbed pane), a command palette, toasts with Undo and denser
