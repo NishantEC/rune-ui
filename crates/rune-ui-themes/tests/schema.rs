@@ -230,3 +230,19 @@ fn the_schema_names_the_type_steps_the_parser_accepts() {
     assert_eq!(props(&s, &["properties", "type"]), sorted(&rune_ui_style::tokens::TYPE_STEPS));
     assert_eq!(props(&s, &["properties", "type", "properties", "md"]), sorted(&rune_ui_style::tokens::TYPE_PROPS));
 }
+
+#[test]
+fn control_shadow_zero_swaps_the_contact_shadow_for_a_rim() {
+    use rune_ui_style::recipe::LayerKind;
+    let kinds = |r: &rune_ui_style::Recipe| r.layers.iter().map(|l| l.kind()).collect::<Vec<_>>();
+    for dark in [false, true] {
+        let base = rune_ui_style::Theme::from_json(DEFAULT, dark).unwrap();
+        assert!(kinds(&base.mat.raised.base).contains(&LayerKind::Shadow), "the default keeps the contact shadow");
+        let flat = rune_ui_style::Theme::from_json(&edit(|v| v["modes"][if dark { "dark" } else { "light" }]["number"]["control-shadow"] = serde_json::json!({ "$value": 0.0 })), dark).unwrap();
+        let raised = kinds(&flat.mat.raised.base);
+        assert!(!raised.contains(&LayerKind::Shadow) && raised.contains(&LayerKind::InnerRim));
+        assert!(!kinds(&flat.mat.ink.base).contains(&LayerKind::Shadow));
+        assert!(kinds(&flat.mat.floating.base).contains(&LayerKind::Shadow), "menus and popovers keep their shadows");
+        assert_eq!(flat.mat.floating, base.mat.floating);
+    }
+}
