@@ -37,6 +37,7 @@ fn bars<S: 'static>(c: &mut Ctx<S>) -> El {
     }).build(t, c.layer);
     specs(t, vec![
         spec(t, "The bar", Context::<S>::new("context-bar", &usage, false).face(Face::Bar).build(t, c.layer)),
+        spec(t, "The words: no mark, only the share", Context::<S>::new("context-words", &usage, false).face(Face::Words).build(t, c.layer)),
         spec(t, "No cost: the breakdown draws no cost row", local),
     ])
 }

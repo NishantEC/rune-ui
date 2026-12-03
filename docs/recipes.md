@@ -101,7 +101,7 @@ density's row height through the line height `to_kit()` gives them.
 | 2, roles | `modes.<mode>.role` | `page`, `surface`, `floating`, `muted`, `subtle`, `primary`, `secondary`, `accent`, `input` (each `bg` + `fg`); `info`, `success`, `warning`, `danger` (`bg`, `fg`, `solid`, `on-solid`); optional `identity` (the same four); `line`, `ring` |
 | states | `modes.<mode>.state` | `hover`, `pressed`, `selected` (alphas of `page.fg`), `disabled` (an opacity) |
 | 3, component | `modes.<mode>.component` | `raised-top`, `raised-bottom`, `raised-edge`, `ink-top`, `ink-bottom`, `ink-rim`, `ink-edge`, `well-shadow`, `thumb`, `float-ring`, `shade` |
-| numbers | `modes.<mode>.number` | `elevation` (shadow strength), `well-blur`, `grain`, `texture`; optional `scrim` |
+| numbers | `modes.<mode>.number` | `elevation` (shadow strength), `well-blur`, `grain`, `texture`; optional `scrim`, `control-shadow` |
 | type steps | `type` (optional) | `xs`, `sm`, `base`, `md`, `lg`, `xl`, `xxl`, each with any of `size`, `line-height`, `weight`, `tracking` |
 | keys font | `base.keys-font` (optional) | a font name, as `base.font` |
 
@@ -118,6 +118,10 @@ A theme that leaves these out parses and draws as it always did.
 - **Scrim** (`modes.<mode>.number.scrim`, 0 to 1): how strongly *black* dims the page behind a modal. `Theme::scrim()` is black at
   that strength (`scrim_soft()` is 70% of it, for the command palette). Left out: 0.18 in light and 0.5 in dark. Black in both modes:
   the page ink at an alpha fogs a dark page with a pale veil. The default theme sets 0.18 and 0.55.
+- **Control shadow** (`modes.<mode>.number.control-shadow`, 0 to 1): scales the alpha of the contact shadow (`Elevation::xs`) of the
+  raised, ink, danger and chip materials. Left out: 1 (as before). At 0 the raised and chip materials get a 1 point inner rim in the
+  line colour at double alpha (the outline material's rim) instead, so a raised control still reads on paper. The floating
+  material's shadow (menus, popovers, sheets, toasts) is not affected.
 - **Keys font** (`base.keys-font`): the face of keycaps and menu shortcuts (`Theme::keycap`, tabular figures, medium weight at the
   hint size). Left out, the theme's own font.
 - **Type steps** (`type.<step>.<property>`): sets a step of the ramp exactly (`size` and `line-height` in points above zero,

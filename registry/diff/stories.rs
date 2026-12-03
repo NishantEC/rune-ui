@@ -6,7 +6,7 @@ use super::super::diff::{Diff, FileDiff, parse};
 use super::super::gallery::{Ctx, StoryItem, spec_wide, specs};
 
 pub fn item<S: 'static>() -> StoryItem<S> {
-    StoryItem::new("diff", "Diff", "agent").story("Two files, one open", all::<S>).story("Figures set by the app, selectable lines, a foot", slots::<S>)
+    StoryItem::new("diff", "Diff", "agent").story("Two files, one open", all::<S>).story("Figures set by the app, selectable lines, a foot", slots::<S>).story("Long lines wrap, with a mark in the gutter", wrapped::<S>)
 }
 
 const PATCH: &str = "diff --git a/src/retry.rs b/src/retry.rs\n--- a/src/retry.rs\n+++ b/src/retry.rs\n@@ -10,7 +10,9 @@ impl Importer {\n     fn fetch(&self, page: u32) -> Result<Body> {\n-        self.client.get(page)\n+        for attempt in 1..=3 {\n+            if let Ok(b) = self.client.get(page) { return Ok(b); }\n+            sleep(backoff(attempt));\n+        }\n+        Err(Error::GaveUp(page))\n     }\n }\ndiff --git a/docs/importer.md b/docs/importer.md\n--- a/docs/importer.md\n+++ b/docs/importer.md\n@@ -1,3 +1,3 @@\n # Importer\n-A failed page stops the import.\n+A failed page is tried three times, then skipped.\n";
@@ -42,4 +42,14 @@ fn slots<S: 'static>(c: &mut Ctx<S>) -> El {
         .child(Diff::<S>::new(k1.clone(), &files[0], !g.flag(&k1)).selectable(true).foot(foot("diff-sel-foot")).on_toggle(move |s: &mut S| acc(s).toggle(&a)).build(t))
         .child(Diff::<S>::new(k2.clone(), &binary, !g.flag(&k2)).stats(0, 0).hide_zero(true).foot(rune::text("Binary file").font(t.ty.sm).color(t.ink_muted())).on_toggle(move |s: &mut S| acc(s).toggle(&b)).build(t));
     specs(t, vec![spec_wide(t, "Folded with the app's figures; only the figures that are not zero; selectable lines with a foot; a binary file with only a note", 600.0, col)])
+}
+
+const LONG: &str = "diff --git a/src/config.rs b/src/config.rs\n--- a/src/config.rs\n+++ b/src/config.rs\n@@ -3,3 +3,3 @@\n fn load() -> Config {\n-    let url = \"https://example.com/api/v1/things\";\n+    let url = \"https://example.com/api/v1/things?include=owner,labels,milestones,comments,reviews,statuses,checks&per_page=100&sort=updated&direction=desc\";\n     Config::new(url)\n";
+
+/// A line far longer than the box: it wraps in rows of its own, each led by a faint mark where the sign is.
+fn wrapped<S: 'static>(c: &mut Ctx<S>) -> El {
+    let t = c.t;
+    let files = parse(LONG);
+    let col = rune::col().w_full().gap(t.space.at(2.0)).child(Diff::<S>::new("diff-wrap", &files[0], true).wrap(super::super::diff::columns_for(600.0, 11.0)).on_toggle(|_: &mut S| {}).build(t));
+    specs(t, vec![spec_wide(t, "With wrap(columns), a long line carries on in rows of its own", 600.0, col)])
 }

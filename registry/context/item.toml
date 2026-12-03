@@ -2,7 +2,7 @@
 schema = 1
 name = "context"
 title = "Context"
-version = "0.10.0"
+version = "0.11.0"
 type = "component"
 group = "agent"
 description = "A token and cost meter: a ring (or a bar) and a share, with a popover breakdown (used, window, in, out, cached, cost, a note) from the overlay layer."
@@ -20,11 +20,11 @@ stories = []
 [[files]]
 path = "context.rs"
 target = "src/ui/context.rs"
-sha256 = "6eaa3c8e366be7ab1fad5f95eb6b0917480c8ca62e5a7fa77122857b35eed2ed"
+sha256 = "28daa5a18e3e125cf55f7e61dcdda462760013045da921f5fedebc527b9e2b7f"
 
 # Copied only once the gallery block is installed.
 [[files]]
 path = "stories.rs"
 target = "src/ui/stories/context.rs"
 role = "story"
-sha256 = "fab61480169055070e151b7d4e1a83259392a8d30b6bfccfd5167e1c2cc49dc9"
+sha256 = "3627595d76e89d877fd84604e3800b86913675aa5fc017d0f8b0db223284c523"

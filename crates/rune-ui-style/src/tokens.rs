@@ -33,8 +33,9 @@ pub const OPTIONAL_ROLES: [&str; 1] = ["identity"];
 pub const STATE_KEYS: [&str; 4] = ["hover", "pressed", "selected", "disabled"];
 pub const COMPONENT_KEYS: [&str; 11] = ["raised-top", "raised-bottom", "raised-edge", "ink-top", "ink-bottom", "ink-rim", "ink-edge", "well-shadow", "thumb", "float-ring", "shade"];
 pub const NUMBER_KEYS: [&str; 4] = ["elevation", "well-blur", "grain", "texture"];
-/// Optional numbers: `scrim` is how strongly black dims the page behind a modal (0 to 1).
-pub const OPTIONAL_NUMBER_KEYS: [&str; 1] = ["scrim"];
+/// Optional numbers: `scrim` is how strongly black dims the page behind a modal (0 to 1); `control-shadow` scales the contact shadow
+/// of the raised, ink, danger and chip materials (0 to 1, 1 when left out).
+pub const OPTIONAL_NUMBER_KEYS: [&str; 2] = ["scrim", "control-shadow"];
 /// The numeric base knobs.
 pub const BASE_KEYS: [&str; 4] = ["spacing", "radius", "density", "type-scale"];
 /// The base knobs that are words, and the words each allows.

@@ -157,6 +157,7 @@ impl Theme {
             focus: c.ring,
             grain: m.number("grain"),
             texture: m.number("texture"),
+            control_shadow: m.number_opt("control-shadow").unwrap_or(1.0).clamp(0.0, 1.0),
         };
         let mat = Materials::derive(&colors, &elevation, &motion, &control);
         let keys_font = f.base.keys_font.unwrap_or(f.base.font);

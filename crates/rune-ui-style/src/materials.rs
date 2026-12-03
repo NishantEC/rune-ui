@@ -49,6 +49,9 @@ pub struct MaterialColors {
     pub grain: f32,
     /// Flat (0) to tactile (1): how far apart the gradients' ends are and how strong the lit edges and rims are.
     pub texture: f32,
+    /// How much of the contact shadow (`Elevation::xs`) the raised, ink, danger and chip materials keep, 0 to 1 (the floating material's
+    /// shadow is not affected). At 0 the raised and chip materials get a rim in the line colour instead.
+    pub control_shadow: f32,
 }
 
 /// Every material of a theme.
@@ -88,6 +91,11 @@ impl Materials {
             ink_edge: fade(c.ink_edge),
             ..*c
         };
+        // The contact shadow, scaled; at 0 there is none (`Recipe::shadows` of an empty stack adds nothing).
+        let cs = c.control_shadow.clamp(0.0, 1.0);
+        let contact: Vec<Shadow> = if cs <= 0.0 { Vec::new() } else { e.xs.iter().map(|s| Shadow { color: s.color.alpha(s.color.a * cs), ..*s }).collect() };
+        // What reads for a raised control on paper once its shadow is gone: the outline material's rim.
+        let paper_rim = |r: Recipe| if cs <= 0.0 { r.inner_rim(c.line.alpha((c.line.a * 2.0).min(1.0))) } else { r };
         let ring = || Delta::new().ring(k.ring, k.ring_offset, c.focus);
         let sink = || Delta::new().shadow_none().scale(m.press_scale);
         let off = || Delta::new().shadow_none().opacity(k.disabled);
@@ -101,7 +109,8 @@ impl Materials {
             .on(State::Invalid, Delta::new().ring(k.ring, 0.0, c.danger_ring))
             .on(State::Disabled, off());
 
-        let raised_base = Recipe::new().gradient(c.raised_top, c.raised_bottom).inner_top_edge(c.raised_edge).shadows(&e.xs);
+        let raised_base = Recipe::new().gradient(c.raised_top, c.raised_bottom).inner_top_edge(c.raised_edge).shadows(&contact);
+        let raised_base = paper_rim(raised_base);
         let raised = control(raised_base.clone()).on(State::Selected, Delta::replace(well_base.clone()));
 
         // Ink and danger, off: the same raised object, dimmed. Its body lets the surface under it through (so it dims towards whatever
@@ -109,13 +118,13 @@ impl Materials {
         // off, not as a flat grey disc. The words dim with it (`recipes::button`'s disabled tint), not the whole control's opacity.
         let solid_off = |top: Color, bottom: Color, rim: Color, edge: Color| {
             let body = solid_off_alpha(k.disabled);
-            Delta::replace(Recipe::new().gradient(top.alpha(top.a * body), bottom.alpha(bottom.a * body)).inner_rim(rim).inner_top_edge(edge).shadows(&e.xs))
+            Delta::replace(Recipe::new().gradient(top.alpha(top.a * body), bottom.alpha(bottom.a * body)).inner_rim(rim).inner_top_edge(edge).shadows(&contact))
         };
-        let ink = control(Recipe::new().gradient(c.ink_top, c.ink_bottom).inner_rim(c.ink_rim).inner_top_edge(c.ink_edge).shadows(&e.xs))
+        let ink = control(Recipe::new().gradient(c.ink_top, c.ink_bottom).inner_rim(c.ink_rim).inner_top_edge(c.ink_edge).shadows(&contact))
             .on(State::Disabled, solid_off(c.ink_top, c.ink_bottom, c.ink_rim, c.ink_edge));
 
         let (danger_top, danger_rim, danger_edge) = (mix(c.danger, Color::WHITE, 0.14 * x), mix(c.danger, Color::BLACK, 0.35).alpha(0.55 * x), Color::WHITE.alpha(0.22 * x));
-        let danger = control(Recipe::new().gradient(danger_top, c.danger).inner_rim(danger_rim).inner_top_edge(danger_edge).shadows(&e.xs))
+        let danger = control(Recipe::new().gradient(danger_top, c.danger).inner_rim(danger_rim).inner_top_edge(danger_edge).shadows(&contact))
             .on(State::Disabled, solid_off(danger_top, c.danger, danger_rim, danger_edge));
 
         let floating = Material::new(Recipe::new().fill(c.floating).shadows(&e.md).shadow(Shadow { spread: 1.0, color: c.float_ring, ..Shadow::default() }));

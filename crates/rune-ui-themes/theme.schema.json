@@ -1328,6 +1328,10 @@
             "scrim": {
               "$ref": "#/$defs/number",
               "description": "Optional. How strongly black dims the page behind a modal, 0 to 1 (0.18 in light and 0.5 in dark when left out)."
+            },
+            "control-shadow": {
+              "$ref": "#/$defs/number",
+              "description": "Optional. Scales the contact shadow of raised, ink, danger and chip controls, 0 to 1 (1 when left out). At 0 a raised control gets a 1 point rim in the line colour instead; menus, popovers and sheets keep their shadows."
             }
           },
           "required": [

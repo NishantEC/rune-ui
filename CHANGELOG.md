@@ -2,17 +2,36 @@
 
 The README's release sections (`0.9.0: what the first app needed`, `0.10.0: closing the gaps`, `0.11.0: the window around a
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
-one Rune rev per release (`RUNE_REV`); 0.10.0 and 0.11.0 keep `53f6d36a`.
+one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.12.0 keep `53f6d36a`.
 
-## Unreleased
+## 0.12.0
+
+Small, general changes an agent app needed: keyboard and screen-reader fixes, a long-line diff, and a few finishing touches. Rune stays
+at `53f6d36a`.
+
+### Accessibility and keyboard
 
 - **Button** 0.9.0: `.name(words)` gives the control a name that says what it acts on ("Stop Kitten 1" on a button that reads
   "Stop"), and `.toggle(on)` makes it a toggle button (`checked`) without the selected look. Both are set on the face: `build`
   returns the hit area round it (role `none`), so a `.label(..)` or `.checked(..)` added after `build` landed on the wrapper and
-  assistive technology read an unnamed or stateless button inside a named box. (The gallery's `snapshot.txt` needs regenerating for
-  the two new stories, Named and Toggle.)
+  assistive technology read an unnamed or stateless button inside a named box.
 - **Conversation** 0.10.0: `.live(false)` takes the log's polite live region off (for a conversation an agent streams into, where
   every token would be read out); announce the turn once it ends instead.
+
+### Diff
+
+- **diff** 0.11.0: the right edge of the open file's lines fades out (24 points), so a line running past the box shows it goes on.
+- **diff** 0.12.0: `Diff::wrap(columns)` cuts a line longer than `columns` characters (after a space or a mark when one is near) and
+  carries it on in rows of its own, each led by a faint arrow in the gutter, with no sideways scroll or fade; `columns_for(width,
+  size)` gives a safe count for a width. Without it nothing changes.
+
+### Finishing touches
+
+- **response** 0.10.0: the streaming caret sits at the end of the last text line (trailing whitespace is trimmed first); an unclosed
+  code fence is left alone.
+- **context** 0.11.0: `Face::Words`, the share in words ("62% context") with no ring or bar, in the warning and danger inks as the ring.
+- **style**: optional theme number `control-shadow` (0 to 1, 1 when left out) scales the contact shadow of the raised, ink, danger and
+  chip materials; at 0 raised and chip get a rim in the line colour instead. `MaterialColors` gained `control_shadow`.
 
 ## 0.11.0
 

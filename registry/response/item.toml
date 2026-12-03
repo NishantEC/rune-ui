@@ -2,7 +2,7 @@
 schema = 1
 name = "response"
 title = "Response"
-version = "0.9.0"
+version = "0.10.0"
 type = "component"
 group = "agent"
 description = "The assistant's words as Markdown in the theme's type, streaming with a caret; code fences coloured by Rune's highlighter."
@@ -22,7 +22,7 @@ stories = []
 [[files]]
 path = "response.rs"
 target = "src/ui/response.rs"
-sha256 = "a5de353d98269aabc782e29ec539ecdf9277cc8def7cdaba46c3d16ba9f6367b"
+sha256 = "f085fb63ce5cf0668e3ac64a8991247f1e86d0dc918e9919cd9962813f50cc6c"
 
 # Copied only once the gallery block is installed.
 [[files]]
