@@ -6,6 +6,7 @@ one Rune rev per release (`RUNE_REV`); 0.10.0 and 0.11.0 keep `53f6d36a`.
 
 ## Unreleased
 
+- **diff** 0.12.0: `Diff::wrap(columns)` cuts a line longer than `columns` characters (after a space or a mark when one is near) and carries it on in rows of its own, each led by a faint → in the gutter, with no sideways scroll or fade; `columns_for(width, size)` gives a safe count for a width. Without it nothing changes. (Rows of a `scroll_x` block are `w_full`, so a long line was clipped at the edge with nothing to scroll: the audit of a real repository found it.)
 - **response** 0.10.0: the streaming caret sits at the end of the last text line (trailing whitespace is trimmed first); an unclosed code fence is left alone.
 - **context** 0.11.0: `Face::Words`, the share in words ("62% context") with no ring or bar, in the warning and danger inks as the ring.
 - **style**: optional theme number `control-shadow` (0 to 1, 1 when left out) scales the contact shadow of the raised, ink, danger and chip materials; at 0 raised and chip get a rim in the line colour instead. `MaterialColors` gained `control_shadow`.

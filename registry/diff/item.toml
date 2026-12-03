@@ -2,7 +2,7 @@
 schema = 1
 name = "diff"
 title = "Diff"
-version = "0.11.0"
+version = "0.12.0"
 type = "component"
 group = "agent"
 description = "A unified diff per file: a folding header with the path and +n \u2212n, added and removed lines on their washes."
@@ -20,11 +20,11 @@ stories = ["button"]
 [[files]]
 path = "diff.rs"
 target = "src/ui/diff.rs"
-sha256 = "0815d8023e9c3a990f8dd4b51539d9db4d2ce887c93fa2e456cafcab98a74904"
+sha256 = "94faca738ad048e0c23f80035080fee8622cd3979a34b3781ab6ea5aa02ee91a"
 
 # Copied only once the gallery block is installed.
 [[files]]
 path = "stories.rs"
 target = "src/ui/stories/diff.rs"
 role = "story"
-sha256 = "1dd98e587297fe408dd0282625048d25907ab17758fc39b9b4261202daa84f3a"
+sha256 = "355d97453ce4ee0ee37054b3d5aecd5a620221cf5bc0aa21c67efe55120ea6ff"
