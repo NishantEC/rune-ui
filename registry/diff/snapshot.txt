@@ -1,4 +1,4 @@
-item-diff group 0 0 940 884
+item-diff group 0 0 940 1128
 diff-0 group 0 64 600 232
 hit(diff-0-trigger) none 0 62 600 40
 diff-0-trigger button 0 64 600 36
@@ -25,6 +25,10 @@ diff-bin group 0 778 600 66
 hit(diff-bin-trigger) none 0 776 600 40
 diff-bin-trigger button 0 778 600 36
 diff-bin-foot group 0 814 600 30
+diff-wrap group 0 926 600 178
+hit(diff-wrap-trigger) none 0 924 600 40
+diff-wrap-trigger button 0 926 600 36
+diff-wrap-lines group 0 962 600 142
 editor-mode radiogroup 1000 -184 260 32
 editor-mode-0 button 1000 -184 55 32
 editor-mode-1 button 1059 -184 53 32

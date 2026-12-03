@@ -1,4 +1,4 @@
-item-button group 0 0 940 1118
+item-button group 0 0 940 1202
 hit(button-default-rest) none 120 62 126 40
 button-default-rest button 120 64 126 36
 hit(button-default-hover) none 270 62 126 40
@@ -82,8 +82,12 @@ hit(button-icon-only) none 550 1048 40 40
 button-icon-only button 552 1050 36 36
 hit(button-selected) none 628 1048 78 40
 button-selected button 628 1050 78 36
-hit(button-delete) none 730 1048 97 40
-button-delete button 730 1050 97 36
+hit(button-named) none 730 1048 63 40
+button-named button 730 1050 63 36
+hit(button-toggle) none 817 1048 62 40
+button-toggle button 817 1050 62 36
+hit(button-delete) none 0 1140 97 40
+button-delete button 0 1142 97 36
 editor-mode radiogroup 1000 -184 260 32
 editor-mode-0 button 1000 -184 55 32
 editor-mode-1 button 1059 -184 53 32
