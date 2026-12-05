@@ -2,6 +2,8 @@
 
 rune-ui does for Rune what Tailwind and shadcn/ui do for React. You get a style system, components that you copy into your app and then own, and themes stored as data. Rune is a GPU-rendered Rust UI framework.
 
+**See every component, in light and dark: https://www.nishantg.com/project/rune-ui** (a short address, `rune-ui.nishantg.com`, is coming).
+
 MIT licensed. Rune is pinned to `53f6d36a` (a `dev` commit of 2026-11-25; see `RUNE_REV`). Rune has no releases, so every rune-ui
 release names the one Rune rev it was built and tested against, and an app uses that same rev.
 
