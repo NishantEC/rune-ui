@@ -4,6 +4,19 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.12.0 keep `53f6d36a`.
 
+## Unreleased
+
+### Long conversations
+
+- **Conversation** 0.11.0: `.rows(count, estimate, key, build)` builds a long conversation as Rune's virtual rows, one row for each turn (the
+  elements of one turn, or of a few that belong together), each built only while it is near the viewport. A frame of a thread of 2,000
+  runs then costs what one of 100 does (about 1.5 ms against 46 ms for 500 runs, in a release build, in an app that measured it). The newest
+  turns show at once, the area still follows its end while words stream in, rows keep their place when a row above one opens, and
+  `Tx::scroll_into_view(key)` reaches any row by its key. Each row says where it stands in the set (`position_in_set`), so a screen reader
+  knows how many turns there are though only the near ones exist; a row with no elements takes no room. `.overscan(viewports, edge)`
+  forwards Rune's `virtual_overscan`. `.grouped(rows)` is the same rows all built and laid out the same way, for a short conversation, so
+  one that grows across the point where it is windowed does not change its look. `.children(..)` is as before. Nothing else changed.
+
 ## 0.12.0
 
 Small, general changes an agent app needed: keyboard and screen-reader fixes, a long-line diff, and a few finishing touches. Rune stays

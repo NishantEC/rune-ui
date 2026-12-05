@@ -2,10 +2,10 @@
 schema = 1
 name = "conversation"
 title = "Conversation"
-version = "0.10.0"
+version = "0.11.0"
 type = "component"
 group = "agent"
-description = "The scroll area a chat lives in: pinned to the newest content until the reader scrolls up, then a Jump to latest pill; a reading column; an empty state."
+description = "The scroll area a chat lives in (a long one draws only the turns near the viewport): pinned to the newest content until the reader scrolls up, then a Jump to latest pill; a reading column; an empty state."
 
 [requires]
 style = ">=0.6.0, <0.12.0"
@@ -20,11 +20,11 @@ stories = ["message"]
 [[files]]
 path = "conversation.rs"
 target = "src/ui/conversation.rs"
-sha256 = "b5c7ebc235f90551d916a8390d389c879ee1b7c6843fe8dbb6b320a8d7f91ebb"
+sha256 = "099f751325b6ed169495a6953182931a4a445c95e00bd69d47d3925d2fa66815"
 
 # Copied only once the gallery block is installed.
 [[files]]
 path = "stories.rs"
 target = "src/ui/stories/conversation.rs"
 role = "story"
-sha256 = "6be7db6715ec924b7eefb04f6f7d0d3a5cc20a2223e5b6d7ea1eb9dd591d21b4"
+sha256 = "a4f8f3ff42d24274aa0c63cf5cf2b0bd28739fdc44cecc48df016dd6e6ad8904"

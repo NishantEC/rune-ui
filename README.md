@@ -346,7 +346,7 @@ AI Elements where one exists. Everything is data in and events out: plain struct
 
 | Item | What it is for |
 | --- | --- |
-| Conversation | The scroll area: pinned to the newest message, lets go when the reader scrolls up, then shows Jump to latest |
+| Conversation | The scroll area: pinned to the newest message, lets go when the reader scrolls up, then shows Jump to latest; `.rows(..)` builds only the turns near the viewport for a long one |
 | Message | A person's quiet or well bubble at the right, or the agent's words on the page in a 720 point column; a header that leads the turn, avatar, attachments, actions |
 | Response | The agent's words as Markdown (rune-kit's `markdown` feature), with a caret while streaming |
 | PromptInput | The composer: growing text, attachment chips, a toolbar, Send that becomes Stop; Return, Shift+Return, Escape. With nothing to send, Send is a raised button at rest with a faint arrow (off, but still a button); with words it is ink. `.spellcheck(true)` marks misspelt words |
