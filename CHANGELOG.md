@@ -6,6 +6,10 @@ one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.12.0 keep `53f6d36a`.
 
 ## Unreleased
 
+### Command
+
+- **Command** 0.11.1: `.under_search(el)` puts your own element (a strip of category tabs) between the search line and the list, inside the one panel and its surface.
+
 ### Long conversations
 
 - **Conversation** 0.11.0: `.rows(count, estimate, key, build)` builds a long conversation as Rune's virtual rows, one row for each turn (the
