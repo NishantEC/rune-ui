@@ -2,7 +2,7 @@
 schema = 1
 name = "combobox"
 title = "Combobox"
-version = "0.6.0"
+version = "0.6.1"
 type = "component"
 group = "form"
 description = "One choice of many with a search: rune-kit's combobox behaviour in our look."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "combobox.rs"
 target = "src/ui/combobox.rs"
-sha256 = "c2f5991923dce29c5461c41825a70f74e04298d0bc28a87fd0854eb9b7b34bd9"
+sha256 = "6a1fa124c756b6ee3adedcc5ccc09278c39ee61e01b5bf720308cffbd052e906"
 
 # Copied only once the gallery block is installed.
 [[files]]

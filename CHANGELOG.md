@@ -6,6 +6,16 @@ one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.12.0 keep `53f6d36a`.
 
 ## Unreleased
 
+### Menus fit the window
+
+- **Popup** 0.10.1, **DropdownMenu** 0.10.1, **Select** 0.6.1, **ContextMenu** 0.6.1, **Combobox** 0.6.1: a floating list no longer stops at a fixed height
+  (320 points; 280 in a Combobox) and hides its last rows when the window has room. It is as tall as its rows and limited only by the room
+  the window leaves on the side it opens (it opens on the side with more room, 8 points inside the edge, and scrolls inside past that);
+  the arrow keys, Home and End scroll the focused row into view. `.max_height(points)` on DropdownMenu, Select, ContextMenu and Combobox
+  keeps a cap you choose (`Popup::max_h` is now an `Option`). Menubar, Toolbar's "more", Tabs' "more", DataTable's columns and DatePicker
+  share the popup, so they follow without a change of their own. Command (a centred palette, 360) and ModelSelector (300, placed by
+  rune-kit) keep their own fixed list heights.
+
 ### Command
 
 - **Command** 0.11.1: `.under_search(el)` puts your own element (a strip of category tabs) between the search line and the list, inside the one panel and its surface.

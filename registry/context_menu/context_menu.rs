@@ -1,4 +1,4 @@
-//! rune-ui registry: context_menu 0.6.0. Copied into your app by `rune-ui add context_menu`; yours to change. Needs: popup.
+//! rune-ui registry: context_menu 0.6.1. Copied into your app by `rune-ui add context_menu`; yours to change. Needs: popup.
 //!
 //! A menu where the pointer pressed with the secondary button: rune-ui's popup with role `menu`, opening at that point, flipping to stay
 //! in the window, closing on Escape, Tab, a press outside or a choice, focus going back to the area. Store the point from
@@ -21,13 +21,14 @@ pub struct ContextMenu<S: 'static> {
     area: El,
     point: Option<PointerPress>,
     entries: Vec<Entry<S>>,
+    max_h: Option<f32>,
     close: Option<Press<S>>,
 }
 
 impl<S: 'static> ContextMenu<S> {
     /// A context menu over `area`, open at `point` (closed while it is none).
     pub fn new(key: impl Into<String>, area: El, point: Option<PointerPress>) -> ContextMenu<S> {
-        ContextMenu { key: key.into(), area, point, entries: Vec::new(), close: None }
+        ContextMenu { key: key.into(), area, point, entries: Vec::new(), max_h: None, close: None }
     }
 
     pub fn item(mut self, i: ContextMenuItem<S>) -> Self {
@@ -51,6 +52,13 @@ impl<S: 'static> ContextMenu<S> {
         self
     }
 
+    /// A cap on the open list's height, in points. Left out, the list is as tall as its rows and the window's room is the only limit
+    /// (it opens on the side with more room and scrolls inside past that).
+    pub fn max_height(mut self, h: f32) -> Self {
+        self.max_h = Some(h);
+        self
+    }
+
     pub fn on_close(mut self, f: impl Fn(&mut S) + 'static) -> Self {
         self.close = Some(press(f));
         self
@@ -65,6 +73,7 @@ impl<S: 'static> ContextMenu<S> {
             layer.push(point_anchor(&anchor, p.x, p.y));
             let mut popup = Popup::<S>::new(self.key.clone(), "menu", "Context menu");
             popup.min_w = 200.0;
+            popup.max_h = self.max_h;
             popup.entries = self.entries;
             let surface = popup.surface(t, close.clone());
             mount(t, layer, surface, Mount { key: &self.key, anchor: &anchor, side: Side::Bottom, return_to: &area_key }, close);

@@ -2,7 +2,7 @@
 schema = 1
 name = "dropdown_menu"
 title = "DropdownMenu"
-version = "0.10.0"
+version = "0.10.1"
 type = "component"
 group = "overlays"
 description = "A menu under its trigger: rune-kit's menu behaviour on the floating material."
@@ -20,11 +20,11 @@ stories = ["button", "portrait"]
 [[files]]
 path = "dropdown_menu.rs"
 target = "src/ui/dropdown_menu.rs"
-sha256 = "a278ba6b1923d565ebed9112b8339cf6be3f59a4bbb61be7710a049ad0276c60"
+sha256 = "c1bb2eebb99221cade8ffcc4e860f1a7601239dc68b040fa88064b2eba88dc28"
 
 # Copied only once the gallery block is installed.
 [[files]]
 path = "stories.rs"
 target = "src/ui/stories/dropdown_menu.rs"
 role = "story"
-sha256 = "9b843e3002f6ea80b4971e5627d4ecd7450f28ef0b49f79305782a4aae7ba872"
+sha256 = "1d0bdabef98952b28b1f06f61b00aa1761cdd08994acf8bf20aea96d8e978678"
