@@ -483,7 +483,7 @@
             "$value": "{amber.500} / 0.08"
           },
           "fg": {
-            "$value": "{amber.700}"
+            "$value": "{amber.800}"
           },
           "solid": {
             "$value": "{amber.500}"
