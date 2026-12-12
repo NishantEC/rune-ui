@@ -649,7 +649,7 @@ fn a_nested_row_is_set_in_by_sixteen_points_a_level() {
 fn the_icon_set_has_a_plug_the_panels_and_the_modifier_keys() {
     use ui::icons::*;
     for i in [&PLUG, &CHEVRONS_RIGHT, &PANEL_LEFT, &PANEL_RIGHT, &KEY_COMMAND, &KEY_OPTION, &KEY_SHIFT, &KEY_RETURN, &KEY_CONTROL] {
-        assert!(i.name.starts_with("rune-ui-") && i.body.contains("currentColor") && i.view == 16.0, "{}", i.name);
+        assert!(i.name.starts_with("rune-ui-") && i.body.contains("currentColor") && i.view == 24.0, "{} is a Lucide glyph on the 24 point grid", i.name);
     }
     assert_eq!(PLUG.name, "rune-ui-plug");
 }
