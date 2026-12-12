@@ -7,10 +7,10 @@
       "$value": 4
     },
     "radius": {
-      "$value": 8
+      "$value": 7
     },
     "density": {
-      "$value": 1.0
+      "$value": 0.85
     },
     "type-scale": {
       "$value": 1.0
@@ -398,7 +398,7 @@
         },
         "subtle": {
           "bg": {
-            "$value": "{neutral.100}"
+            "$value": "{neutral.150}"
           },
           "fg": {
             "$value": "{neutral.500}"
@@ -430,7 +430,7 @@
         },
         "input": {
           "bg": {
-            "$value": "{neutral.25}"
+            "$value": "{neutral.0}"
           },
           "fg": {
             "$value": "{neutral.900}"
@@ -620,7 +620,7 @@
         },
         "subtle": {
           "bg": {
-            "$value": "{neutral.0} / 0.03"
+            "$value": "{neutral.850}"
           },
           "fg": {
             "$value": "{neutral.400}"
@@ -652,7 +652,7 @@
         },
         "input": {
           "bg": {
-            "$value": "{neutral.0} / 0.11"
+            "$value": "{neutral.0} / 0.065"
           },
           "fg": {
             "$value": "{neutral.100}"

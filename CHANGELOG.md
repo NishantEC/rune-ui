@@ -4,6 +4,23 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.13.0 keep `53f6d36a`.
 
+## Unreleased
+
+### Slate and Lucide
+
+- **Theme `slate`** (rune-ui-themes `SLATE`): a nearly colourless, dense tool look. Pure black page in dark, near-white in light, flat
+  surfaces split by hairlines, 14 and 12 point type, a base radius of 7 (so the ladder runs close to 4, 6, 8, 12 and 16), round corners,
+  density 0.85, flat inks, no grain and no texture, and a teal identity colour for primary, ring and links (tuned to 4.5:1 on its
+  fills and 3:1 as a ring). Its `subtle` surface is the user bubble's tint. Values adapted from T3 Code (MIT, Copyright (c) 2026 T3
+  Tools Inc.). The gradient-material principle tests (`tests/recipes.rs`) skip it; `tests/slate.rs` tests what it promises instead.
+- **Icons** 0.9.0: the set is drawn from Lucide (ISC; licence text in `registry/icons/LICENSE-LUCIDE.txt`) on its 24 point grid at a
+  1.75 stroke. The constants keep their names; `RING`, `ARC` and `STOP` stay rune-ui's own. An app that installs the file carries
+  Lucide's licence text.
+- **Message** 0.11.0: `Bubble::Filled`, the person's words in the theme's `subtle` tint with the largest corner.
+- **PromptInput** 0.11.1: the composer's corner is the largest step; the send button, when there is nothing to send, is a flat disc
+  of the ink at 12%.
+- **Response** 0.11.0: a code block has a hairline in light (none in dark, as before).
+
 ## 0.13.0
 
 ### Menus fit the window

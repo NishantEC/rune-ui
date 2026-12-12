@@ -2,7 +2,7 @@
 schema = 1
 name = "message"
 title = "Message"
-version = "0.10.0"
+version = "0.11.0"
 type = "component"
 group = "agent"
 description = "One turn: a person's quiet bubble at the right, or the agent's words on the page in a reading column; an avatar, attachments and actions, which can show only on hover or focus."
@@ -20,11 +20,11 @@ stories = ["attachment", "avatar", "actions", "portrait"]
 [[files]]
 path = "message.rs"
 target = "src/ui/message.rs"
-sha256 = "6a9be7776cb9db7fb2dd399f0be9de9a388e0fd08035e78de15c27f9cdbb1ac7"
+sha256 = "8d745052f2e46b10b5582370290e462fb51e2da71ee2c7bae47ef386f6a2885c"
 
 # Copied only once the gallery block is installed.
 [[files]]
 path = "stories.rs"
 target = "src/ui/stories/message.rs"
 role = "story"
-sha256 = "88268a66610b52ebd017726a88f6d6f069699617eeee33e47a933871fe0d2462"
+sha256 = "1e2551eeec4590378c295d4226603fa31891a6bca069a1763fa6ff6fd905c794"

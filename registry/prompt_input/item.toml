@@ -2,7 +2,7 @@
 schema = 1
 name = "prompt_input"
 title = "PromptInput"
-version = "0.10.0"
+version = "0.11.1"
 type = "component"
 group = "agent"
 description = "The composer: a growing text area, attachments, a toolbar, and Send that becomes Stop; Return, Shift+Return, Escape."
@@ -20,7 +20,7 @@ stories = ["attachment", "model_selector", "portrait"]
 [[files]]
 path = "prompt_input.rs"
 target = "src/ui/prompt_input.rs"
-sha256 = "cddcab793506a117536965bc386441b654b0099c6d76b89aee1b0780adbd49b1"
+sha256 = "346708b18243dfcaa561be730bdfe4731bb4e418ab85aaacf94a4a2464106e21"
 
 # Copied only once the gallery block is installed.
 [[files]]

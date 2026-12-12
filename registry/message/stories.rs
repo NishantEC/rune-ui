@@ -41,7 +41,8 @@ fn leader<S: 'static>(c: &mut Ctx<S>) -> El {
     let bot = Message::assistant("message-led", "Assistant").header(head("message-led-head", Activity::Working, "Thinking")).child(words(t, "Linking takes most of the time; a faster linker halves it.")).build(t);
     let done = Message::assistant("message-led-done", "Assistant").header(head("message-led-done-head", Activity::None, "Done")).child(words(t, "I switched the linker; the build now takes 40 seconds.")).build(t);
     let quiet = Message::user("message-quiet", "Asha").child(words(t, "The quiet bubble, for comparison.")).build(t);
-    specs(t, vec![spec_wide(t, "Well bubble, a working leader, a finished one; the quiet bubble below", 640.0, rune::col().w_full().gap(t.space.at(5.0)).child(user).child(bot).child(done).child(quiet))])
+    let filled = Message::user("message-filled", "Asha").bubble(Bubble::Filled).child(words(t, "The filled bubble: a flat tint, the largest corner.")).build(t);
+    specs(t, vec![spec_wide(t, "Well bubble, a working leader, a finished one; the quiet and filled bubbles below", 640.0, rune::col().w_full().gap(t.space.at(5.0)).child(user).child(bot).child(done).child(quiet).child(filled))])
 }
 
 /// A person's message and the agent's answer whose actions show only while hovered or focused: live (point at them, or Tab to them),
