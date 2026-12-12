@@ -8,6 +8,11 @@ fn themes() -> Vec<Theme> {
     ALL.iter().flat_map(|(_, json)| [false, true].map(|dark| Theme::from_json(json, dark).unwrap())).collect()
 }
 
+/// The themes built on lit, gradient materials (every shipped theme but Slate, whose surfaces and inks are flat on purpose).
+fn lit() -> Vec<Theme> {
+    themes().into_iter().filter(|t| t.name != "slate").collect()
+}
+
 fn shadows(ops: &[Op]) -> Vec<Shadow> {
     ops.iter().filter_map(|o| if let Op::BoxShadow(s) = o { Some(*s) } else { None }).collect()
 }
@@ -22,7 +27,7 @@ fn mode(t: &Theme) -> &'static str {
 
 #[test]
 fn raised_is_a_lit_gradient_with_a_contact_shadow_and_no_outline() {
-    for t in themes() {
+    for t in lit() {
         let ops = plan(&t.mat.raised.base);
         let (top, bottom) = gradient(&ops);
         assert!(lightness(top) > lightness(bottom), "{}: lighter on top", mode(&t));
@@ -48,7 +53,7 @@ fn raised_sinks_on_press_without_changing_colour_and_stays_down_when_selected() 
 
 #[test]
 fn ink_is_glossier_with_its_rim_under_its_edge_and_its_words_read() {
-    for t in themes() {
+    for t in lit() {
         let ops = plan(&t.mat.ink.base);
         let (top, bottom) = gradient(&ops);
         let s = shadows(&ops);
@@ -66,7 +71,7 @@ fn ink_is_glossier_with_its_rim_under_its_edge_and_its_words_read() {
 
 #[test]
 fn a_well_is_a_tint_pressed_in_with_rings_for_focus_invalid_and_open() {
-    for t in themes() {
+    for t in lit() {
         let ops = plan(&t.mat.well.base);
         assert!(matches!(ops[0], Op::Fill(_)));
         let s = shadows(&ops);
