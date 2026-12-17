@@ -4,6 +4,15 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.13.0 keep `53f6d36a`.
 
+## 0.13.1
+
+### A fold line on the answer's edge
+
+- **Agent** 0.10.1: `FoldLine::flush(true)` puts the line's first thing on its own left edge: the face's padding is pulled out past
+  the edge (a negative left margin, as Checkbox's label), so the hover surface bleeds outward, and no wrench stands in for a missing
+  `lead`. With no lead, "Worked for 2m 14s ›" starts exactly where the answer under it starts; with one, the mark sits on the edge and
+  an indented body sits under the words. Off by default: nothing changes for a fold that does not ask.
+
 ## 0.13.0
 
 ### Menus fit the window
