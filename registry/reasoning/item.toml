@@ -2,7 +2,7 @@
 schema = 1
 name = "reasoning"
 title = "Reasoning"
-version = "0.10.0"
+version = "0.10.1"
 type = "component"
 group = "agent"
 description = "Thinking\u2026 with a shimmer while the model thinks, then a Thought for 12s fold."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "reasoning.rs"
 target = "src/ui/reasoning.rs"
-sha256 = "b50d4686187019711d6718d7d01969a0be63aeebb900b4b4b497ebe4f05461d8"
+sha256 = "d45ef22324e6ef8ffa7ff99e4e4a3da9a9f49ce4d6ec78eff5218299892c8789"
 
 # Copied only once the gallery block is installed.
 [[files]]

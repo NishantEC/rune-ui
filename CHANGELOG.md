@@ -21,6 +21,13 @@ one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.13.0 keep `53f6d36a`.
   of the ink at 12%.
 - **Response** 0.11.0: a code block has a hairline in light (none in dark, as before).
 
+## 0.13.2
+
+### A thought on the answer's edge
+
+- **Reasoning** 0.10.1: `Reasoning::flush(true)` passes `FoldLine::flush` through, so "Thought for 4s" puts its mark on the same left
+  edge as the flush steps around it. Off by default.
+
 ## 0.13.1
 
 - **Agent** 0.10.1: `FoldLine::flush(true)` puts the line's first thing on its own left edge (released from the 0.13.x branch).
