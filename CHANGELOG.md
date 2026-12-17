@@ -4,6 +4,13 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.13.0 keep `53f6d36a`.
 
+## 0.13.2
+
+### A thought on the answer's edge
+
+- **Reasoning** 0.10.1: `Reasoning::flush(true)` passes `FoldLine::flush` through, so "Thought for 4s" puts its mark on the same left
+  edge as the flush steps around it. Off by default.
+
 ## 0.13.1
 
 ### A fold line on the answer's edge
