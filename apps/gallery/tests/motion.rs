@@ -383,3 +383,57 @@ fn under_reduce_motion_a_collapsible_opens_and_closes_at_once() {
     rt.frame(1.0 / 60.0);
     assert!(rt.presented("fold-content").is_none() && (after(&rt) - closed).abs() < 0.3, "and shut on the first frame");
 }
+
+// ---- the diff's sticky header, on an app of its own ----
+
+mod sticky {
+    use super::*;
+    use gallery::ui::diff::{Change, Diff, FileDiff, HEADER_HEIGHT, Line};
+    use rune::{Cx, El, ScrollSpec, col, el};
+    use rune_ui_style::Theme;
+
+    pub struct Mini {
+        pub file: FileDiff,
+        pub sticky: bool,
+    }
+
+    fn mini_view(s: &Mini, cx: &mut Cx<Mini>) -> El {
+        let t = Theme::from_json(rune_ui_themes::DEFAULT, false).unwrap().with_reduced_motion(cx.is_reduced_motion());
+        let d = Diff::<Mini>::new("d", &s.file, true).line_numbers(true).sticky_header(s.sticky).change(Change::Modified).copy_path(|_: &mut Mini| {}).on_open_path(|_: &mut Mini| {}).on_toggle(|_: &mut Mini| {}).build(&t);
+        col().key("scroller").w_full().h_full().scroll(ScrollSpec { stick_bottom: false }).child(col().w_full().child(el().h(40.0)).child(d).child(el().h(600.0)))
+    }
+
+    pub fn app(sticky: bool) -> Runtime<Mini> {
+        set_headless(false);
+        let mut lines = vec![(Line::Hunk, "@@ -1,60 +1,60 @@".to_owned())];
+        lines.extend((0..60).map(|i| (Line::Context, format!("let line_{i} = {i};"))));
+        let file = FileDiff { path: "src/lib.rs".to_owned(), lines };
+        let mut rt = Runtime::new(Mini { file, sticky }, mini_view, (W, 500.0), Env { system_dark: false, scale: 1.0 });
+        settle(&mut rt);
+        assert_eq!(HEADER_HEIGHT, 32.0);
+        rt
+    }
+
+    pub fn header(rt: &Runtime<Mini>) -> [f32; 4] {
+        rt.elements().into_iter().find(|e| e.key.as_deref() == Some("d-trigger")).expect("the fold button").rect
+    }
+}
+
+#[test]
+fn a_sticky_diff_header_stays_at_the_top_while_its_lines_scroll_under_it() {
+    use sticky::*;
+    for (on, stays) in [(true, true), (false, false)] {
+        let mut rt = app(on);
+        let at_rest = header(&rt)[1];
+        rt.wheel(W / 2.0, 250.0, -400.0);
+        settle(&mut rt);
+        let after = header(&rt)[1];
+        if stays {
+            assert!(after < at_rest - 20.0, "it moved up from {at_rest} with the scroll");
+            assert!(after < 6.0, "but holds the top of the viewport: {at_rest} -> {after}");
+            assert!(after > -1.0, "and is not scrolled away: {after}");
+        } else {
+            assert!(after < -100.0, "without it the header scrolls away: {after}");
+        }
+    }
+}

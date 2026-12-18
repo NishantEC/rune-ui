@@ -2,7 +2,7 @@
 schema = 1
 name = "diff"
 title = "Diff"
-version = "0.12.0"
+version = "0.13.0"
 type = "component"
 group = "agent"
 description = "A unified diff per file: a folding header with the path and +n \u2212n, added and removed lines on their washes."
@@ -13,18 +13,18 @@ rune = "53f6d36a96439d357a6f2a2560383d7b9e9ec9c2"
 
 [dependencies]
 registry = ["base", "icons", "agent"]
-cargo = ["rune", "rune-ui-style"]
+cargo = ["rune", "rune-kit", "rune-ui-style"]
 # What the stories use besides this item: they are copied only when these are installed too.
 stories = ["button"]
 
 [[files]]
 path = "diff.rs"
 target = "src/ui/diff.rs"
-sha256 = "94faca738ad048e0c23f80035080fee8622cd3979a34b3781ab6ea5aa02ee91a"
+sha256 = "94835f24c6d782e858105e2e68859818c4b149efdde12915f1d5245787992b81"
 
 # Copied only once the gallery block is installed.
 [[files]]
 path = "stories.rs"
 target = "src/ui/stories/diff.rs"
 role = "story"
-sha256 = "355d97453ce4ee0ee37054b3d5aecd5a620221cf5bc0aa21c67efe55120ea6ff"
+sha256 = "5a6aed4d6a26b3607a32147a10f1ca999fb1ca7e8e23aa7d703b0392af700eeb"

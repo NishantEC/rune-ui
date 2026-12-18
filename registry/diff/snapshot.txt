@@ -1,4 +1,4 @@
-item-diff group 0 0 940 1128
+item-diff group 0 0 940 1462
 diff-0 group 0 64 600 232
 hit(diff-0-trigger) none 0 62 600 40
 diff-0-trigger button 0 64 600 36
@@ -29,6 +29,21 @@ diff-wrap group 0 926 600 178
 hit(diff-wrap-trigger) none 0 924 600 40
 diff-wrap-trigger button 0 926 600 36
 diff-wrap-lines group 0 962 600 142
+diff-num-0 group 0 1170 600 228
+hit(diff-num-0-trigger) none 8 1166 46 40
+diff-num-0-trigger button 8 1170 46 32
+diff-num-0-path button 62 1170 97 32
+diff-num-0-room button 167 1170 335 32
+hit(diff-num-0-copy-path) none 556 1166 40 40
+diff-num-0-copy-path button 560 1170 32 32
+diff-num-0-lines group 0 1202 600 196
+diff-num-1 group 0 1406 600 32
+hit(diff-num-1-trigger) none 8 1402 46 40
+diff-num-1-trigger button 8 1406 46 32
+diff-num-1-path button 62 1406 127 32
+diff-num-1-room button 197 1406 306 32
+hit(diff-num-1-copy-path) none 556 1402 40 40
+diff-num-1-copy-path button 560 1406 32 32
 editor-mode radiogroup 1000 -184 260 32
 editor-mode-0 button 1000 -184 55 32
 editor-mode-1 button 1059 -184 53 32
