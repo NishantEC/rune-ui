@@ -1,4 +1,4 @@
-//! rune-ui registry: toast 0.11.0. Copied into your app by `rune-ui add toast`; yours to change.
+//! rune-ui registry: toast 0.12.0. Copied into your app by `rune-ui add toast`; yours to change.
 //!
 //! A short message that comes and goes: the **floating** material, an optional meaning icon, a title and a line under it, one action
 //! ("Undo") and a close button. It is a polite live region, so assistive technology reads each new toast without moving focus.
@@ -13,6 +13,14 @@
 //!   Pressing the action dismisses the toast and tells you its tag; Escape on a focused toast dismisses it. Which key reaches the
 //!   newest toast is yours: bind it and send focus to [`ToastHost::focus_target`].
 //!
+//! **Stacked mode** (`Toasts::stacked(true)`, T3 Code's): the newest toast is in front at full size and each older one is a plate behind
+//! it, 10% smaller for each step back and peeking 12 points past it (`PEEK`); the pointer over the stack or focus inside it (the same
+//! moment the timers stop) spreads them into a list, newest nearest the window's edge, 12 points apart. A toast comes in from its edge
+//! over 0.5 s on an ease-out-quint (`Motion::QUINT`) and leaves in 0.3; its close button is a small round button on the toast's top
+//! right corner instead of in its row (`Toast::corner_close`). Under Reduce Motion each is a plain fade of one `tick`. Where the stack
+//! sits is the app's choice (`Position`, and `edge_gap` for room under a top bar or over a composer). Without `stacked`, toasts are the
+//! flat list they were.
+//!
 //! ```ignore
 //! // the app's poll hook:  fn poll(s: &mut App, clock: f64, tx: &mut Tx) -> bool { s.toasts.poll(clock, tx) }
 //! s.toasts.show(ToastSpec::new("Thread settled").action("Undo", "undo-settle"), tx);
@@ -21,8 +29,8 @@
 
 use std::rc::Rc;
 
-use rune::{Edge, El, Key, KeyEvent, Shadow, Spring, SpringPair, Transition, Tx, col, row, text};
-use rune_ui_style::{ButtonVariant, Recipe, Size, weight};
+use rune::{Curve, Easing, Edge, El, Key, KeyEvent, Shadow, Spring, SpringPair, Transition, Tx, col, el, row, text};
+use rune_ui_style::{ButtonVariant, Motion, Recipe, Size, weight};
 
 use super::base::{Pick, Press, Shape, Theme, Tone, glyph, paint};
 use super::button::Button;
@@ -35,11 +43,21 @@ pub struct Toast<S: 'static> {
     tone: Option<Tone>,
     action: Option<(String, Press<S>)>,
     close: Option<Press<S>>,
+    corner: bool,
 }
+
+/// A toast's width, in points.
+pub const WIDTH: f32 = 360.0;
+/// How far each older toast of a stacked stack peeks past the one in front, in points.
+pub const PEEK: f32 = 12.0;
+/// The gap between toasts of an expanded stack, in points.
+pub const GAP: f32 = 12.0;
+/// How much smaller each step back is, as a share of full size.
+pub const STEP: f32 = 0.1;
 
 impl<S: 'static> Toast<S> {
     pub fn new(key: impl Into<String>, title: impl Into<String>) -> Toast<S> {
-        Toast { key: key.into(), title: title.into(), description: None, tone: None, action: None, close: None }
+        Toast { key: key.into(), title: title.into(), description: None, tone: None, action: None, close: None, corner: false }
     }
 
     pub fn description(mut self, d: impl Into<String>) -> Self {
@@ -63,8 +81,15 @@ impl<S: 'static> Toast<S> {
         self
     }
 
+    /// The close button as a small round button on the toast's top right corner (half outside it) instead of in its row, as T3 Code's.
+    /// Off by default; stacked mode turns it on.
+    pub fn corner_close(mut self, on: bool) -> Self {
+        self.corner = on;
+        self
+    }
+
     pub fn build(self, t: &Theme) -> El {
-        let mut r = paint(row().key(self.key.clone()).role("status").label(self.title.clone()).w(360.0).padding(t.metrics.pad_md).gap(t.metrics.pad_md - 4.0).radius(t.radius.lg).round_as(t), &Recipe::new().fill(t.c.floating.bg).shadows(&t.elevation.md).shadow(Shadow { spread: 1.0, color: t.c.line, ..Shadow::default() })).live_region(rune::LiveRegion::Polite);
+        let mut r = paint(row().key(self.key.clone()).role("status").label(self.title.clone()).w(WIDTH).padding(t.metrics.pad_md).gap(t.metrics.pad_md - 4.0).radius(t.radius.lg).round_as(t), &Recipe::new().fill(t.c.floating.bg).shadows(&t.elevation.md).shadow(Shadow { spread: 1.0, color: t.c.line, ..Shadow::default() })).live_region(rune::LiveRegion::Polite);
         // One line of words sits level with its buttons; with a second line the icon, words and buttons start at the top.
         r = if self.description.is_some() { r.items_start() } else { r.center_y() };
         if let Some(tone) = self.tone {
@@ -86,7 +111,10 @@ impl<S: 'static> Toast<S> {
         }
         if let Some(f) = self.close {
             let g = f.clone();
-            r = r.child(Button::<S>::new(format!("{}-close", self.key), "Dismiss").variant(ButtonVariant::Ghost).size(Size::Sm).icon_only(&icons::CLOSE).on_press(move |s: &mut S| f(s)).build(t));
+            let close = Button::<S>::new(format!("{}-close", self.key), "Dismiss").variant(if self.corner { ButtonVariant::Secondary } else { ButtonVariant::Ghost }).size(Size::Sm).icon_only(&icons::CLOSE).on_press(move |s: &mut S| f(s)).build(t);
+            // On the corner: the button's centre is 6 points in from the right edge and 6 below the top one.
+            let half = t.control.sm / 2.0;
+            r = r.child(if self.corner { close.absolute(WIDTH - 6.0 - half, 6.0 - half) } else { close });
             // Escape on the toast, or on its action or close button, dismisses it.
             r = r.on_key(move |s: &mut S, ev: &KeyEvent, _: &mut Tx| {
                 if ev.key == Key::Escape && !ev.mods.cmd && !ev.mods.alt {
@@ -110,16 +138,57 @@ pub enum Position {
     BottomTrailing,
     /// Centred along the bottom edge.
     BottomCenter,
+    /// The bottom left (the bottom right in a right-to-left window).
+    BottomLeading,
+    /// The top right (T3 Code's): newest first, nearest the top edge.
+    TopTrailing,
+    /// Centred along the top edge.
+    TopCenter,
+    /// The top left.
+    TopLeading,
 }
 
-/// The stack's own element and the full-window layer that places it. `hook` puts handlers on the stack (not on the layer, which
-/// covers the window).
-fn stack_layer(t: &Theme, key: String, position: Position, toasts: Vec<El>, hook: impl FnOnce(El) -> El) -> El {
-    let stack = hook(col().key(format!("{key}-stack")).gap(t.space.at(2.0)).items_end().children(toasts));
-    let layer = col().key(key).role("region").label("Notifications").absolute(0.0, 0.0).w_full().h_full().padding(t.space.at(4.0)).justify_end();
+impl Position {
+    fn top(self) -> bool {
+        matches!(self, Position::TopTrailing | Position::TopCenter | Position::TopLeading)
+    }
+
+    /// The edge a flat list's toasts come in from.
+    fn flat_edge(self) -> Edge {
+        if self.top() { Edge::Top } else { Edge::Bottom }
+    }
+
+    /// The edge a stacked toast comes in from: the side it is on, for a corner; the top or bottom, in the middle.
+    fn arrives_from(self) -> Edge {
+        match self {
+            Position::TopTrailing | Position::BottomTrailing => Edge::Trailing,
+            Position::TopLeading | Position::BottomLeading => Edge::Leading,
+            Position::TopCenter => Edge::Top,
+            Position::BottomCenter => Edge::Bottom,
+        }
+    }
+}
+
+/// `stack` placed by a full-window layer. `hook` puts handlers on the stack (not on the layer, which covers the window). `gap` is room
+/// kept between the stack and the edge it is on, beyond the usual margin.
+fn stack_layer(t: &Theme, key: String, position: Position, gap: f32, stack: El, hook: impl FnOnce(El) -> El) -> El {
+    let stack = hook(stack);
+    let mut layer = col().key(key).role("region").label("Notifications").absolute(0.0, 0.0).w_full().h_full().padding(t.space.at(4.0));
+    layer = if position.top() { layer.pt(t.space.at(4.0) + gap) } else { layer.pb(t.space.at(4.0) + gap).justify_end() };
     match position {
-        Position::BottomTrailing => layer.items_end().child(stack),
-        Position::BottomCenter => layer.items_center().child(stack),
+        Position::BottomTrailing | Position::TopTrailing => layer.items_end().child(stack),
+        Position::BottomCenter | Position::TopCenter => layer.items_center().child(stack),
+        Position::BottomLeading | Position::TopLeading => layer.items_start().child(stack),
+    }
+}
+
+/// A flat list of toasts, each lined up on the side the stack is on.
+fn flat(t: &Theme, key: &str, position: Position, toasts: Vec<El>) -> El {
+    let list = col().key(format!("{key}-stack")).gap(t.space.at(2.0));
+    match position {
+        Position::BottomTrailing | Position::TopTrailing => list.items_end().children(toasts),
+        Position::BottomCenter | Position::TopCenter => list.items_center().children(toasts),
+        Position::BottomLeading | Position::TopLeading => list.items_start().children(toasts),
     }
 }
 
@@ -128,11 +197,12 @@ pub struct Toaster {
     key: String,
     toasts: Vec<El>,
     position: Position,
+    gap: f32,
 }
 
 impl Toaster {
     pub fn new(key: impl Into<String>) -> Toaster {
-        Toaster { key: key.into(), toasts: Vec::new(), position: Position::BottomTrailing }
+        Toaster { key: key.into(), toasts: Vec::new(), position: Position::BottomTrailing, gap: 0.0 }
     }
 
     pub fn toast(mut self, t: El) -> Self {
@@ -140,9 +210,15 @@ impl Toaster {
         self
     }
 
-    /// Bottom trailing (the default) or bottom centre.
+    /// Bottom trailing (the default), bottom centre, or any other `Position`.
     pub fn position(mut self, p: Position) -> Self {
         self.position = p;
+        self
+    }
+
+    /// Room kept between the stack and the window's edge it is on, in points, beyond the usual margin: under a top bar, over a composer.
+    pub fn edge_gap(mut self, points: f32) -> Self {
+        self.gap = points.max(0.0);
         self
     }
 
@@ -151,7 +227,8 @@ impl Toaster {
         if self.toasts.is_empty() {
             return;
         }
-        layer.push(stack_layer(t, self.key, self.position, self.toasts, |s| s));
+        let stack = flat(t, &self.key, self.position, self.toasts);
+        layer.push(stack_layer(t, self.key, self.position, self.gap, stack, |s| s));
     }
 }
 
@@ -279,6 +356,11 @@ impl ToastHost {
         self.hovered || self.focused
     }
 
+    /// Whether a stacked stack is spread into a list: the same moment the timers are stopped.
+    pub fn expanded(&self) -> bool {
+        self.paused()
+    }
+
     /// Starts the timers that have not started, removes what has run out and returns whether anything was removed. Nothing runs
     /// while paused.
     pub fn tick(&mut self, clock: f64) -> bool {
@@ -356,15 +438,31 @@ pub struct Toasts<S: 'static> {
     position: Position,
     limit: usize,
     action: Option<Pick<S>>,
+    stacked: bool,
+    gap: f32,
 }
 
 impl<S: 'static> Toasts<S> {
     pub fn new(key: impl Into<String>, host: &ToastHost, access: impl for<'a> Fn(&'a mut S) -> &'a mut ToastHost + 'static) -> Toasts<S> {
-        Toasts { key: key.into(), host: host.clone(), access: Rc::new(access), position: Position::BottomTrailing, limit: 4, action: None }
+        Toasts { key: key.into(), host: host.clone(), access: Rc::new(access), position: Position::BottomTrailing, limit: 4, action: None, stacked: false, gap: 0.0 }
     }
 
     pub fn position(mut self, p: Position) -> Self {
         self.position = p;
+        self
+    }
+
+    /// T3 Code's stack: older toasts are plates behind the newest, spread into a list while the pointer or focus is on them, each with
+    /// its close button on its corner, in from its edge over 0.5 s. Off by default: a flat list.
+    pub fn stacked(mut self, on: bool) -> Self {
+        self.stacked = on;
+        self
+    }
+
+    /// Room kept between the stack and the window's edge it is on, in points, beyond the usual margin: under a top bar (T3 Code's is 52),
+    /// over a composer.
+    pub fn edge_gap(mut self, points: f32) -> Self {
+        self.gap = points.max(0.0);
         self
     }
 
@@ -385,11 +483,22 @@ impl<S: 'static> Toasts<S> {
             return;
         }
         let skip = self.host.len().saturating_sub(self.limit);
-        let motion = Transition::move_edge(Edge::Bottom).springs(SpringPair::new(Spring::new(0.24, 0.0), Spring::new(0.16, 0.0)));
+        let motion = Transition::move_edge(self.position.flat_edge()).springs(SpringPair::new(Spring::new(0.24, 0.0), Spring::new(0.16, 0.0)));
+        let top = self.position.top();
+        let expanded = self.stacked && self.host.expanded();
+        // Newest first: index 0 is the one in front.
+        let mut shown: Vec<(u64, ToastSpec)> = self.host.items().skip(skip).map(|(id, spec)| (id, spec.clone())).collect();
+        shown.reverse();
+        let count = shown.len();
         let mut built = Vec::new();
-        for (id, spec) in self.host.items().skip(skip) {
+        for (index, (id, spec)) in shown.into_iter().enumerate() {
             let k = format!("{}-{id}", self.key);
-            let mut toast = Toast::<S>::new(k, spec.title.clone());
+            // Behind the front toast, while the stack is folded, an older one is only a plate.
+            if self.stacked && !expanded && index > 0 {
+                built.push(plate(t, k, index, top));
+                continue;
+            }
+            let mut toast = Toast::<S>::new(k, spec.title.clone()).corner_close(self.stacked);
             if let Some(d) = &spec.description {
                 toast = toast.description(d.clone());
             }
@@ -409,8 +518,27 @@ impl<S: 'static> Toasts<S> {
             let el = toast.on_close(move |s: &mut S| {
                 acc(s).dismiss(id);
             }).build(t);
-            built.push(if t.reduced_motion { el } else { el.transition(motion) });
+            built.push(if self.stacked { arrive(t, el, self.position.arrives_from()) } else if t.reduced_motion { el } else { el.transition(motion) });
         }
+        // Bottom stacks read oldest first (the newest is nearest the edge); top ones read newest first. A folded stack draws the plates,
+        // deepest first, under the front toast, which is last in the tree.
+        let stack = if self.stacked && !expanded {
+            built.reverse();
+            let reserve = PEEK * (count - 1) as f32;
+            let holder = col().key(format!("{}-holder", self.key)).children(built);
+            let stack = col().key(format!("{}-stack", self.key)).child(holder);
+            if top { stack.pb(reserve) } else { stack.pt(reserve) }
+        } else {
+            if !top {
+                built.reverse();
+            }
+            let list = col().key(format!("{}-stack", self.key)).gap(if self.stacked { GAP } else { t.space.at(2.0) });
+            match self.position {
+                Position::BottomTrailing | Position::TopTrailing => list.items_end().children(built),
+                Position::BottomCenter | Position::TopCenter => list.items_center().children(built),
+                Position::BottomLeading | Position::TopLeading => list.items_start().children(built),
+            }
+        };
         let (hover, focus) = (self.access.clone(), self.access.clone());
         let hook = move |stack: El| {
             stack
@@ -427,6 +555,28 @@ impl<S: 'static> Toasts<S> {
                     }
                 })
         };
-        layer.push(stack_layer(t, self.key, self.position, built, hook));
+        layer.push(stack_layer(t, self.key, self.position, self.gap, stack, hook));
     }
+}
+
+/// A stacked toast's way in and out: from its edge, over 0.5 s on the ease-out-quint, leaving in 0.3. A fade of one `tick` under Reduce Motion.
+fn arrive(t: &Theme, toast: El, edge: Edge) -> El {
+    let quint = Easing::cubic(Motion::QUINT[0], Motion::QUINT[1], Motion::QUINT[2], Motion::QUINT[3]);
+    t.presence_on(toast, Transition::move_edge(edge).combined(Transition::opacity()), Curve::tween(0.5, quint), Curve::tween(0.5 * Motion::EXIT_RATIO, quint))
+}
+
+/// An older toast of a folded stack: the toast's own surface at the front toast's size, `STEP` smaller for each step back and sliding
+/// `PEEK` past it, about the edge it peeks out of, so only that much shows. Its words are not drawn.
+fn plate(t: &Theme, key: String, index: usize, top: bool) -> El {
+    let (scale, peek) = (1.0 - STEP * index as f32, PEEK * index as f32);
+    let quint = Easing::cubic(Motion::QUINT[0], Motion::QUINT[1], Motion::QUINT[2], Motion::QUINT[3]);
+    let curve = if t.reduced_motion { Curve::tween(0.0, quint) } else { Curve::tween(0.5, quint) };
+    let surface = Recipe::new().fill(t.c.floating.bg).shadows(&t.elevation.md).shadow(Shadow { spread: 1.0, color: t.c.line, ..Shadow::default() });
+    paint(el().key(key).absolute(0.0, 0.0).w_full().h_full().radius(t.radius.lg).round_as(t), &surface)
+        .a11y_hidden()
+        .origin(0.5, if top { 1.0 } else { 0.0 })
+        .scale(scale)
+        .scale_motion(curve)
+        .offset(0.0, if top { peek } else { -peek })
+        .offset_motion(curve)
 }

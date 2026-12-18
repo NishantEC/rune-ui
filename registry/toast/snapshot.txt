@@ -1,4 +1,4 @@
-item-toast group 0 0 940 534
+item-toast group 0 0 940 618
 toast-plain status 0 64 360 72
 toast-undo status 384 64 360 72
 hit(toast-undo-action) none 627 76 57 40
@@ -20,10 +20,14 @@ toast-stack-2-close button 312 382 32 32
 toast-stack-3 status 0 438 360 72
 hit(toast-stack-3-close) none 308 450 40 40
 toast-stack-3-close button 312 454 32 32
-hit(toast-settle) none 384 284 129 40
-toast-settle button 384 286 129 36
-hit(toast-place) none 521 284 207 40
-toast-place button 521 286 207 36
+hit(toast-settle) none 0 556 129 40
+toast-settle button 0 558 129 36
+hit(toast-place) none 137 556 156 40
+toast-place button 137 558 156 36
+hit(toast-stacked) none 301 556 245 40
+toast-stacked button 301 558 245 36
+hit(toast-top) none 553 556 136 40
+toast-top button 553 558 136 36
 editor-mode radiogroup 1000 -184 260 32
 editor-mode-0 button 1000 -184 55 32
 editor-mode-1 button 1059 -184 53 32

@@ -41,6 +41,14 @@ Motion values adapted from T3 Code (MIT, Copyright (c) 2026 T3 Tools Inc.). Ever
   300), sits 4 points from its element (Rune's default is 6 below, 4 above) and 5 from the window's edge (was 4), and fades in over 150 ms
   and out over 90 growing from 0.98 (it had no fade). `OPEN_DELAY`, `REOPEN_WINDOW`, `OFFSET` and `MARGIN` name them. New option
   `tooltip::look_on(t, Side::Top)`: T3 opens above; `look(t)` keeps Rune's default of below, so a place that never named a side does not move.
+- **Toast** 0.12.0: **stacked mode**, off by default (`Toasts::stacked(true)`): T3 Code's stack. The newest toast is in front and each older one
+  is a plate behind it, 10% smaller a step and peeking 12 points; the pointer over the stack or focus inside it (when the timers stop too)
+  spreads them into a list 12 apart; a toast comes in from its edge over 0.5 s on `Motion::QUINT` and leaves in 0.3; its close button is a
+  small round button on the top right corner (`Toast::corner_close`, on its own too). Under Reduce Motion a fade of one `tick`. `Position`
+  gains `BottomLeading`, `TopTrailing`, `TopCenter` and `TopLeading` (top stacks list newest first), and `Toasts::edge_gap(points)` /
+  `Toaster::edge_gap` keep room under a top bar (T3's is 52) or over a composer. `ToastHost::expanded()`. Without `stacked` nothing moves
+  from where it was (the flat list's springs, the bottom trailing default). The gallery's host story has Stacked and Top toggles and a scene
+  `open-toast-stack`.
 
 ## 0.13.3
 

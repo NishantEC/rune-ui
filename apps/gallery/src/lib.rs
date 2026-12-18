@@ -123,6 +123,17 @@ pub fn apply_scene(s: &mut App, name: &str) {
         }
         return;
     }
+    if name == "open-toast-stack" {
+        // T3 Code's stack: three messages, the top right, the newest in front.
+        s.g.only = Some("toast".to_owned());
+        s.g.flags.insert("toast-stacked".to_owned(), true);
+        s.g.flags.insert("toast-top".to_owned(), true);
+        let host = s.g.slot_mut::<ui::toast::ToastHost>("toast-host");
+        host.push(ui::toast::ToastSpec::new("Archived 3 threads").tone(rune_ui_style::Tone::Success).sticky());
+        host.push(ui::toast::ToastSpec::new("Could not reach the server").description("Check the connection and try again.").tone(rune_ui_style::Tone::Danger).sticky());
+        host.push(ui::toast::ToastSpec::new("Thread settled").description("Fix the login redirect").action("Undo", "undo-settle").sticky());
+        return;
+    }
     if name == "open-toast-host" || name == "open-toast-centre" {
         // The toast host with two messages showing, one with an action; the centre one at the bottom centre.
         s.g.only = Some("toast".to_owned());
@@ -199,7 +210,7 @@ macro_rules! scenes {
 /// A named scene and how it sets up the state.
 pub type Scene = (&'static str, fn(&mut App));
 
-pub const SCENES: &[Scene] = scenes!["actions", "form", "overlays", "structure", "display", "materials", "materials-round", "typography", "typography-geist", "typography-ibm-plex-sans", "typography-figtree", "typography-manrope", "typography-dm-sans", "typography-plus-jakarta-sans", "typography-jetbrains-mono", "form-geist", "actions-geist", "all", "actions-compact", "form-compact", "structure-compact", "overlays-compact", "display-compact", "form-round", "structure-round", "tuned", "open-select", "open-combobox", "open-context-menu", "open-alert-dialog", "open-toast", "open-dropdown-menu", "open-popover", "open-dialog", "open-sheet", "open-command", "open-date-picker", "open-menubar", "open-navigation-menu", "open-hover-card", "open-drawer", "open-chart-bar", "open-chart-donut", "agent", "agent-compact", "agent-round", "agent-geist", "agent-serif", "chat-open", "chat-streaming", "open-model-selector", "open-context", "open-context-free", "open-inline-citation", "open-prompt-model", "open-dropdown-people", "open-dropdown-long", "open-dropdown-long-low", "open-context-assumed", "open-toolbar-more", "open-prompt-mention", "open-prompt-command", "open-stack-trace", "open-tree", "segmented-moved", "open-tree-compact", "segmented-moved-round", "open-stack-trace-geist", "open-toolbar-more-compact", "open-toast-host", "open-toast-centre"];
+pub const SCENES: &[Scene] = scenes!["actions", "form", "overlays", "structure", "display", "materials", "materials-round", "typography", "typography-geist", "typography-ibm-plex-sans", "typography-figtree", "typography-manrope", "typography-dm-sans", "typography-plus-jakarta-sans", "typography-jetbrains-mono", "form-geist", "actions-geist", "all", "actions-compact", "form-compact", "structure-compact", "overlays-compact", "display-compact", "form-round", "structure-round", "tuned", "open-select", "open-combobox", "open-context-menu", "open-alert-dialog", "open-toast", "open-dropdown-menu", "open-popover", "open-dialog", "open-sheet", "open-command", "open-date-picker", "open-menubar", "open-navigation-menu", "open-hover-card", "open-drawer", "open-chart-bar", "open-chart-donut", "agent", "agent-compact", "agent-round", "agent-geist", "agent-serif", "chat-open", "chat-streaming", "open-model-selector", "open-context", "open-context-free", "open-inline-citation", "open-prompt-model", "open-dropdown-people", "open-dropdown-long", "open-dropdown-long-low", "open-context-assumed", "open-toolbar-more", "open-prompt-mention", "open-prompt-command", "open-stack-trace", "open-tree", "segmented-moved", "open-tree-compact", "segmented-moved-round", "open-stack-trace-geist", "open-toolbar-more-compact", "open-toast-host", "open-toast-centre", "open-toast-stack"];
 
 static HEADLESS: AtomicBool = AtomicBool::new(false);
 

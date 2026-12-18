@@ -17,13 +17,13 @@ fn item(name: &str, reduced: bool) -> Runtime<App> {
     rt
 }
 
-fn settle(rt: &mut Runtime<App>) {
+fn settle<S: 'static>(rt: &mut Runtime<S>) {
     for _ in 0..90 {
         rt.frame(1.0 / 60.0);
     }
 }
 
-fn press(rt: &mut Runtime<App>, key: &str) {
+fn press<S: 'static>(rt: &mut Runtime<S>, key: &str) {
     let (x, y) = rt.find(key).unwrap_or_else(|| panic!("no {key} to press"));
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);
@@ -31,7 +31,7 @@ fn press(rt: &mut Runtime<App>, key: &str) {
 
 
 /// Milliseconds (to the frame) until `done` holds; 9999 if it never does within two seconds.
-fn until(rt: &mut Runtime<App>, mut done: impl FnMut(&Runtime<App>) -> bool) -> f32 {
+fn until<S: 'static>(rt: &mut Runtime<S>, mut done: impl FnMut(&Runtime<S>) -> bool) -> f32 {
     for i in 1..=120 {
         rt.frame(1.0 / 60.0);
         if done(rt) {
@@ -41,7 +41,7 @@ fn until(rt: &mut Runtime<App>, mut done: impl FnMut(&Runtime<App>) -> bool) -> 
     9999.0
 }
 
-fn opacity(rt: &Runtime<App>, key: &str) -> f32 {
+fn opacity<S: 'static>(rt: &Runtime<S>, key: &str) -> f32 {
     rt.presented(key).map_or(0.0, |p| p.1)
 }
 
@@ -187,4 +187,128 @@ fn a_tooltip_opens_after_600ms_of_rest_and_at_once_within_400ms_of_the_last() {
     hover(&mut rt, "tooltip-trigger");
     let late = until(&mut rt, shown);
     assert!(late > 500.0, "after the window closes it waits again: {late}");
+}
+
+// ---- a stacked toast stack, on an app of its own ----
+
+mod stack {
+    use super::*;
+    use gallery::ui::base::overlay_root;
+    use gallery::ui::button::Button;
+    use gallery::ui::toast::{Position, ToastHost, ToastSpec, Toasts};
+    use rune::{Cx, El, el};
+    use rune_ui_style::{ButtonVariant, Theme};
+
+    pub struct Mini {
+        pub host: ToastHost,
+        pub position: Position,
+        pub gap: f32,
+        pub stacked: bool,
+    }
+
+    fn mini_view(s: &Mini, cx: &mut Cx<Mini>) -> El {
+        let t = Theme::from_json(rune_ui_themes::DEFAULT, false).unwrap().with_reduced_motion(cx.is_reduced_motion());
+        let mut layer = Vec::new();
+        Toasts::<Mini>::new("toasts", &s.host, |s: &mut Mini| &mut s.host).position(s.position).stacked(s.stacked).edge_gap(s.gap).mount(&t, &mut layer);
+        let add = Button::<Mini>::new("add", "Add").variant(ButtonVariant::Secondary).on_press(|s: &mut Mini| {
+            s.host.push(ToastSpec::new("A message").description("With a line under it").sticky());
+        }).build(&t);
+        overlay_root(el().w_full().h_full().padding(300.0).child(add), layer)
+    }
+
+    pub fn app(position: Position, gap: f32, stacked: bool, reduced: bool) -> Runtime<Mini> {
+        set_headless(false);
+        let s = Mini { host: ToastHost::new(), position, gap, stacked };
+        let mut rt = Runtime::new(s, mini_view, (W, H), Env { system_dark: false, scale: 1.0 });
+        rt.set_system_reduced_motion(reduced);
+        settle(&mut rt);
+        rt
+    }
+
+    pub fn rect(rt: &Runtime<Mini>, key: &str) -> [f32; 4] {
+        rt.presented(key).unwrap_or_else(|| panic!("{key} is not drawn")).0
+    }
+}
+
+#[test]
+fn a_stacked_stack_folds_older_toasts_behind_the_newest_peeking_12_points_each_10_percent_smaller() {
+    use stack::*;
+    let mut rt = app(gallery::ui::toast::Position::TopTrailing, 52.0, true, false);
+    for _ in 0..3 {
+        rt.update(|s, _| {
+            s.host.push(gallery::ui::toast::ToastSpec::new("A message").description("With a line under it").sticky());
+        });
+        settle(&mut rt);
+    }
+    let front = rect(&rt, "toasts-3");
+    assert!((front[0] + front[2] - (W - 16.0)).abs() < 0.5 && (front[1] - (16.0 + 52.0)).abs() < 0.5, "the front toast is at the top right, 52 under the margin: {front:?}");
+    assert_eq!(front[2], 360.0);
+    for (key, step) in [("toasts-2", 1.0_f32), ("toasts-1", 2.0)] {
+        let r = rect(&rt, key);
+        let (want_w, peek) = (360.0 * (1.0 - 0.1 * step), 12.0 * step);
+        assert!((r[2] - want_w).abs() < 0.6, "{key} is {step} steps smaller: {} (wanted {want_w})", r[2]);
+        assert!(((r[1] + r[3]) - (front[1] + front[3]) - peek).abs() < 0.6, "{key} peeks {peek} past the front: {r:?} under {front:?}");
+        assert!((r[0] + r[2] / 2.0 - (front[0] + front[2] / 2.0)).abs() < 0.6, "{key} stays centred behind it");
+    }
+    // The pointer on the stack spreads it into a list, 12 apart, newest on top, and leaving folds it again.
+    let (x, y) = (front[0] + 40.0, front[1] + 20.0);
+    rt.pointer_move(x, y);
+    settle(&mut rt);
+    let (a, b, c) = (rect(&rt, "toasts-3"), rect(&rt, "toasts-2"), rect(&rt, "toasts-1"));
+    assert_eq!((a[2], b[2], c[2]), (360.0, 360.0, 360.0), "every toast is whole size: {a:?} {b:?} {c:?}");
+    assert!((b[1] - (a[1] + a[3]) - 12.0).abs() < 0.6 && (c[1] - (b[1] + b[3]) - 12.0).abs() < 0.6, "12 points apart, newest on top: {a:?} {b:?} {c:?}");
+    assert!(rt.state.host.paused(), "and the timers stop");
+    rt.pointer_move(5.0, 5.0);
+    settle(&mut rt);
+    assert!((rect(&rt, "toasts-2")[2] - 324.0).abs() < 0.6, "the pointer leaving folds it");
+}
+
+#[test]
+fn a_stacked_toast_slides_in_from_its_edge_over_half_a_second_and_leaves_in_less() {
+    use stack::*;
+    let mut rt = app(gallery::ui::toast::Position::TopTrailing, 0.0, true, false);
+    press(&mut rt, "add");
+    rt.frame(1.0 / 60.0);
+    let first = rect(&rt, "toasts-1");
+    assert!(first[0] > W - 16.0 - 360.0 + 150.0, "its first frame is well out toward the right edge: {first:?}");
+    assert!(opacity(&rt, "toasts-1") < 0.6, "and faded");
+    let arrive = until(&mut rt, |rt| (rt.presented("toasts-1").unwrap().0[0] - (W - 16.0 - 360.0)).abs() < 0.2 && opacity(rt, "toasts-1") > 0.995);
+    assert!((300.0..=560.0).contains(&arrive), "it lands within the half second: {arrive}");
+    rt.update(|s, _| {
+        s.host.dismiss(1);
+    });
+    let leave = until(&mut rt, |rt| rt.presented("toasts-1").is_none());
+    assert!(leave <= 340.0, "it leaves in about 0.3 s: {leave}");
+}
+
+#[test]
+fn under_reduce_motion_a_stacked_toast_does_not_slide() {
+    use stack::*;
+    let mut rt = app(gallery::ui::toast::Position::TopTrailing, 0.0, true, true);
+    press(&mut rt, "add");
+    rt.frame(1.0 / 60.0);
+    let r = rect(&rt, "toasts-1");
+    assert!((r[0] - (W - 16.0 - 360.0)).abs() < 0.5, "it is in place from the first frame: {r:?}");
+    assert!(opacity(&rt, "toasts-1") < 1.0, "and fades");
+}
+
+#[test]
+fn the_flat_list_is_unchanged_without_stacked_and_every_position_has_a_corner() {
+    use gallery::ui::toast::Position;
+    use stack::*;
+    for (position, right, top) in [(Position::BottomTrailing, true, false), (Position::BottomLeading, false, false), (Position::TopTrailing, true, true), (Position::TopLeading, false, true)] {
+        let mut rt = app(position, 0.0, false, false);
+        for _ in 0..2 {
+            rt.update(|s, _| {
+                s.host.push(gallery::ui::toast::ToastSpec::new("A message").sticky());
+            });
+        }
+        settle(&mut rt);
+        let (a, b) = (rect(&rt, "toasts-1"), rect(&rt, "toasts-2"));
+        assert_eq!(a[2], 360.0);
+        assert!(if right { (a[0] + a[2] - (W - 16.0)).abs() < 0.5 } else { (a[0] - 16.0).abs() < 0.5 }, "{position:?} sits on the right side or the left: {a:?}");
+        assert!(if top { (a[1].min(b[1]) - 16.0).abs() < 0.5 } else { ((a[1] + a[3]).max(b[1] + b[3]) - (H - 16.0)).abs() < 0.6 }, "{position:?} sits against the top or the bottom: {a:?} {b:?}");
+        let newest_nearest_the_edge = if top { b[1] < a[1] } else { b[1] > a[1] };
+        assert!(newest_nearest_the_edge, "{position:?}: the newest is {}: {a:?} {b:?}", if top { "first at the top" } else { "last at the bottom" });
+    }
 }
