@@ -174,6 +174,24 @@ impl Theme {
         self
     }
 
+    /// Gives `el` how it arrives and leaves: `form` (what it looks like absent) on a timed `ms` enter, and a quicker exit
+    /// (`Motion::EXIT_RATIO`), on the one ease-out curve. Under Reduce Motion the form becomes a plain fade of one `tick`, whatever
+    /// `form` was: no scale, no slide.
+    pub fn presence(&self, el: rune::El, form: rune::Transition, ms: f32) -> rune::El {
+        self.presence_on(el, form, self.motion.enter(ms), self.motion.exit(ms))
+    }
+
+    /// [`presence`](Self::presence) on curves of your own (a toast's ease-out-quint). Under Reduce Motion the curves too are replaced
+    /// by one `tick`.
+    pub fn presence_on(&self, el: rune::El, form: rune::Transition, enter: rune::Curve, exit: rune::Curve) -> rune::El {
+        if self.reduced_motion {
+            let fade = self.motion.enter(self.motion.fast_ms);
+            el.transition(rune::Transition::opacity()).transition_motion(fade, fade)
+        } else {
+            el.transition(form).transition_motion(enter, exit)
+        }
+    }
+
     /// The rune-kit tokens for components whose behaviour is rune-kit's (Select, Combobox, DropdownMenu, ContextMenu): our floating
     /// surface and its shadows, no border (the shadow's baked ring is the edge), rows in the base size and the first ink, the hover wash
     /// under the pointer or the keys. This is the adapter of `ARCHITECTURE.md`'s behaviour/paint seam.

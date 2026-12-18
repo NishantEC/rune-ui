@@ -305,6 +305,42 @@ pub struct Motion {
 
 impl Motion {
     pub const DEFAULT: Motion = Motion { fast_ms: 120.0, base_ms: 200.0, slow_ms: 300.0, ease_out: [0.2, 0.8, 0.2, 1.0], press_scale: 0.96, pop_scale: 0.98, drift: 4.0 };
+
+    /// Streamed text: each new block fades in over this long, once (a name for apps; no component reads it).
+    pub const REVEAL_MS: f32 = 600.0;
+    /// The one loop (a working ring's turn, a live label's shimmer), in milliseconds.
+    pub const TURN_MS: f32 = 2400.0;
+    /// A popup, menu, popover or tooltip arrives over this long (T3 Code's default 150 ms transition); it leaves in `EXIT_RATIO` of it, 90.
+    pub const POP_MS: f32 = 150.0;
+    /// An exit runs this share of its enter: a dialog that takes 200 ms to arrive leaves in 120 (the `tick`).
+    pub const EXIT_RATIO: f32 = 0.6;
+    /// A toast stack's curve, an ease-out-quint, as CSS control points (T3 Code's `cubic-bezier(.22, 1, .36, 1)`).
+    pub const QUINT: [f32; 4] = [0.22, 1.0, 0.36, 1.0];
+
+    /// The design bar's names for the three durations a theme carries: `tick` (a colour or opacity change), `base` (something the
+    /// person caused arriving or leaving) and `glide` (something large moving).
+    pub fn tick_ms(&self) -> f32 {
+        self.fast_ms
+    }
+    pub fn glide_ms(&self) -> f32 {
+        self.slow_ms
+    }
+
+    /// The one ease-out curve.
+    pub fn easing(&self) -> rune::Easing {
+        let [a, b, c, d] = self.ease_out;
+        rune::Easing::cubic(a, b, c, d)
+    }
+
+    /// A timed enter of `ms` on the one ease-out curve.
+    pub fn enter(&self, ms: f32) -> rune::Curve {
+        rune::Curve::tween(ms / 1000.0, self.easing())
+    }
+
+    /// The matching exit: `EXIT_RATIO` of `ms`, on the same curve, so what leaves is quicker than what arrived.
+    pub fn exit(&self, ms: f32) -> rune::Curve {
+        rune::Curve::tween(ms * Self::EXIT_RATIO / 1000.0, self.easing())
+    }
 }
 
 /// The sizes controls are built on: three heights, the hit area each tops up to, icon sizes.
@@ -372,6 +408,17 @@ mod tests {
         let total: f32 = s.iter().map(|l| l.color.a).sum();
         assert!((total - 0.2).abs() < 1e-5);
         assert_eq!(s.last().unwrap().y, 16.0);
+    }
+
+    #[test]
+    fn motion_has_the_design_bars_five_names_and_an_exit_quicker_than_its_enter() {
+        let m = Motion::DEFAULT;
+        assert_eq!((m.tick_ms(), m.base_ms, m.glide_ms(), Motion::REVEAL_MS, Motion::TURN_MS), (120.0, 200.0, 300.0, 600.0, 2400.0));
+        assert_eq!(m.exit(Motion::POP_MS).logical_duration(), 0.09, "a popup leaves in 90 ms, as it always did");
+        let (enter, exit) = (m.enter(m.base_ms).logical_duration(), m.exit(m.base_ms).logical_duration());
+        assert!((enter - 0.2).abs() < 1e-6, "{enter}");
+        assert!((exit - m.tick_ms() / 1000.0).abs() < 1e-6, "a base exit takes one tick: {exit}");
+        assert!(m.pop_scale == 0.98, "popups and dialogs grow from 0.98");
     }
 
     #[test]

@@ -21,6 +21,15 @@ one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.13.0 keep `53f6d36a`.
   of the ink at 12%.
 - **Response** 0.11.0: a code block has a hairline in light (none in dark, as before).
 
+### T3 Code motion
+
+Motion values adapted from T3 Code (MIT, Copyright (c) 2026 T3 Tools Inc.). Every default that changed is named below; an option exists where a default change could surprise.
+
+- **rune-ui-style**: `Motion` names the design bar's durations and gains `REVEAL_MS` (600), `TURN_MS` (2400), `POP_MS` (150), `EXIT_RATIO` (0.6),
+  `QUINT` (the toast curve), `tick_ms()`, `glide_ms()`, `easing()`, `enter(ms)` and `exit(ms)` (timed curves on the one ease-out curve),
+  `Theme::presence(el, form, ms)` and `presence_on(el, form, enter, exit)` give an element an enter and a quicker exit, and a plain fade of one `tick` under Reduce Motion.
+  No field was added or changed, so nothing that builds a `Motion` breaks. Components below need this style.
+
 ## 0.13.3
 
 ### One-line menu rows
