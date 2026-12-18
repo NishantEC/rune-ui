@@ -137,16 +137,16 @@ fn a_theme_with_reduced_motion_draws_every_moving_item_still() {
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);
     rt.frame(1.0 / 60.0);
-    // Rune's element list does not report a presence transition's transform, so the overlays' still entry is also held by the
-    // registry test `entry_motion_is_off_under_reduced_motion`; here: a menu under the flag fades on Rune's default only, slower
-    // than the grow it would otherwise have.
-    let still = info(&rt, "m-menu-content").opacity;
+    // Under the flag a menu only fades (one `tick`, `Theme::presence`); with motion it also grows from 0.98 (tests/motion.rs measures both).
+    let still = rt.presented("m-menu-content").unwrap();
     let mut moving = motion(false);
     let (x, y) = moving.find("m-trigger").unwrap();
     moving.pointer_down(x, y);
     moving.pointer_up(x, y);
     moving.frame(1.0 / 60.0);
-    assert!(still < info(&moving, "m-menu-content").opacity, "the menu does not run its grow-in under the flag ({still})");
+    let grows = moving.presented("m-menu-content").unwrap();
+    assert!(still.0[2] > grows.0[2], "the menu does not run its grow-in under the flag: {:?} against {:?}", still.0, grows.0);
+    assert!(still.1 < 1.0, "it still fades: {}", still.1);
     for k in ["m-menu-content", "m-drawer-drawer", "m-bar"] {
         let e = info(&rt, k);
         assert!((e.scale - 1.0).abs() < 0.01, "{k} appears at its size: scale {}", e.scale);

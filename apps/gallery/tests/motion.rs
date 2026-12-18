@@ -117,3 +117,34 @@ fn under_reduce_motion_a_sheet_does_not_slide() {
     let r = rt.presented("sheet-demo-sheet").unwrap().0;
     assert!((r[0] + r[2] - W).abs() < 0.5, "it is against the edge from the first frame: {r:?}");
 }
+
+/// A floating surface (a menu or a popover): faded and a little small on its first frame, there in about 150 ms, gone in less.
+fn floating(item_name: &str, trigger: &str, surface: &str) {
+    let mut rt = item(item_name, false);
+    press(&mut rt, trigger);
+    rt.frame(1.0 / 60.0);
+    let (first, o) = (rt.presented(surface).unwrap_or_else(|| panic!("{surface} is not mounted")).0, opacity(&rt, surface));
+    assert!(o > 0.0 && o < 0.75, "{surface} starts faded: {o}");
+    let arrive = until(&mut rt, |rt| opacity(rt, surface) > 0.995);
+    let rest = rt.presented(surface).unwrap().0;
+    assert!((100.0..=190.0).contains(&arrive), "{surface} arrives in about 150 ms: {arrive}");
+    assert!(first[2] < rest[2] && first[2] > rest[2] * 0.97, "{surface} grows from 0.98, not 0.97 or 0.9: {} of {}", first[2], rest[2]);
+    escape(&mut rt);
+    let leave = until(&mut rt, |rt| rt.presented(surface).is_none());
+    assert!(leave < arrive, "{surface} leaves ({leave} ms) quicker than it arrived ({arrive} ms)");
+    let mut still = item(item_name, true);
+    press(&mut still, trigger);
+    still.frame(1.0 / 60.0);
+    assert_eq!(still.presented(surface).unwrap().0[2], rest[2], "{surface} does not grow under Reduce Motion");
+    assert!(opacity(&still, surface) < 1.0, "{surface} still fades under Reduce Motion");
+}
+
+#[test]
+fn a_dropdown_menu_fades_in_and_grows_from_098_in_150ms() {
+    floating("dropdown_menu", "dropdown-demo-trigger", "dropdown-demo-content");
+}
+
+#[test]
+fn a_popover_fades_in_and_grows_from_098_in_150ms() {
+    floating("popover", "popover-demo-trigger", "popover-demo-panel");
+}

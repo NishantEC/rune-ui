@@ -33,6 +33,10 @@ Motion values adapted from T3 Code (MIT, Copyright (c) 2026 T3 Tools Inc.). Ever
   (a sheet instead slides 32 points in from its edge, `sheet::SLIDE`); closing takes 0.6 of that (one `tick`); under Reduce Motion both are a
   plain fade of one `tick`. This is the new default, with no option: before, Rune's own 0.3 s fade was all there was. `sheet::mount` (Drawer's) is
   unchanged; `sheet::mount_sliding` is the sheet's.
+- **Popup** 0.10.3 (so Select, DropdownMenu, ContextMenu and Combobox) and **Popover** 0.5.1: a floating surface fades in and grows from
+  0.98 (`pop_scale`; it was 0.97) out of its trigger's side over 150 ms (`Motion::POP_MS`; before, springs of about 140 ms) and leaves in
+  90; under Reduce Motion a fade of one `tick` (before, none beyond Rune's default). Popover grew from nothing: rune-kit's mount showed it
+  at once and only faded it out. No option. HoverCard and PromptInput's `@` list keep their own 0.97 springs.
 
 ## 0.13.3
 

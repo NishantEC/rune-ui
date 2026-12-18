@@ -414,7 +414,7 @@ mod tests {
     fn motion_has_the_design_bars_five_names_and_an_exit_quicker_than_its_enter() {
         let m = Motion::DEFAULT;
         assert_eq!((m.tick_ms(), m.base_ms, m.glide_ms(), Motion::REVEAL_MS, Motion::TURN_MS), (120.0, 200.0, 300.0, 600.0, 2400.0));
-        assert_eq!(m.exit(Motion::POP_MS).logical_duration(), 0.09, "a popup leaves in 90 ms, as it always did");
+        assert!((m.exit(Motion::POP_MS).logical_duration() - 0.09).abs() < 1e-6, "a popup leaves in 90 ms, as it always did");
         let (enter, exit) = (m.enter(m.base_ms).logical_duration(), m.exit(m.base_ms).logical_duration());
         assert!((enter - 0.2).abs() < 1e-6, "{enter}");
         assert!((exit - m.tick_ms() / 1000.0).abs() < 1e-6, "a base exit takes one tick: {exit}");

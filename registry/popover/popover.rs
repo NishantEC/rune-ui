@@ -1,8 +1,11 @@
-//! rune-ui registry: popover 0.5.0. Copied into your app by `rune-ui add popover`; yours to change.
+//! rune-ui registry: popover 0.5.1. Copied into your app by `rune-ui add popover`; yours to change.
 //!
 //! A floating panel beside its trigger: the **floating** material, a title, anything inside. Behaviour comes from Rune and rune-kit:
 //! `rune_kit::popover::anchored` places it beside the trigger and keeps it in the window, `rune_kit::scrim` closes it on a press outside,
 //! `El::modal` traps focus and closes it on Escape. The app owns whether it is open. `panel` draws it in place (galleries).
+//!
+//! **Motion** (T3 Code's values, in `Motion`): it fades in and grows from 0.98 (`pop_scale`) out of the trigger's side over 150 ms
+//! (`POP_MS`), and leaves in 90; under Reduce Motion a plain fade of one `tick`. rune-kit's own mount appeared at once and only faded out.
 //!
 //! ```ignore
 //! Popover::new("filters").trigger(button).title("Filters").child(body).open(s.open == Some("filters"))
@@ -11,9 +14,9 @@
 
 use std::rc::Rc;
 
-use rune::{El, col, row, text};
+use rune::{El, Transition, Vec2, col, row, text};
 pub use rune_kit::Placement;
-use rune_ui_style::weight;
+use rune_ui_style::{Motion, weight};
 
 use super::base::{Press, Shape, Theme, paint};
 
@@ -91,8 +94,29 @@ impl<S: 'static> Popover<S> {
                 panel = panel.modal(true, move |s: &mut S| g(s));
                 layer.push(rune_kit::scrim(format!("{}-scrim", self.key), move |s: &mut S| f(s)));
             }
-            layer.push(rune_kit::popover::anchored(t.to_kit(), panel, &anchor, self.placement, t.space.at(1.5)));
+            let from = grows_from(self.placement);
+            let placed = rune_kit::popover::anchored(t.to_kit(), panel, &anchor, self.placement, t.space.at(1.5));
+            layer.push(t.presence(placed, Transition::scale_anchor(t.motion.pop_scale, from), Motion::POP_MS));
         }
         trigger
     }
+}
+
+/// Where a popover grows from, in unit coordinates of itself: the edge it hangs from, and where along that edge the placement aligns.
+fn grows_from(p: Placement) -> Vec2 {
+    let (x, y) = match p {
+        Placement::Top => (0.5, 1.0),
+        Placement::TopStart => (0.0, 1.0),
+        Placement::TopEnd => (1.0, 1.0),
+        Placement::Bottom => (0.5, 0.0),
+        Placement::BottomStart => (0.0, 0.0),
+        Placement::BottomEnd => (1.0, 0.0),
+        Placement::Left => (1.0, 0.5),
+        Placement::LeftStart => (1.0, 0.0),
+        Placement::LeftEnd => (1.0, 1.0),
+        Placement::Right => (0.0, 0.5),
+        Placement::RightStart => (0.0, 0.0),
+        Placement::RightEnd => (0.0, 1.0),
+    };
+    Vec2 { x, y }
 }
