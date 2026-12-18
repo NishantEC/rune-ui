@@ -4,6 +4,7 @@ dialog-inplace-header group 24 88 348 68
 dialog-inplace-title heading 24 88 348 22
 hit(dialog-inplace-close) none 380 84 40 40
 dialog-inplace-close button 384 88 32 32
+dialog-inplace-body group 24 172 392 36
 dialog-inplace-name group 24 172 392 36
 dialog-inplace-name-input textbox 38 180 364 20
 dialog-inplace-footer group 24 224 392 40

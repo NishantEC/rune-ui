@@ -1,12 +1,13 @@
-//! rune-ui registry: dialog 0.12.0 Copied into your app by `rune-ui add dialog`; yours to change. Needs: button.
+//! rune-ui registry: dialog 0.13.0 Copied into your app by `rune-ui add dialog`; yours to change. Needs: button.
 //!
 //! A modal panel over a scrim: the **floating** material at the dialog's radius, a title, a description, a body, a footer of buttons, a
 //! close button in its corner. Behaviour is Rune's `El::modal`: focus is trapped inside, the page behind is inert, Escape and a press
 //! outside call `on_close`. The app owns whether it is open; `panel` draws it in place (galleries, a confirmation inline).
 //!
-//! **A scrolling body** (`scroll_body(true)`): the header and the footer stay where they are and the body between them scrolls when
-//! the panel would be taller than the window leaves it (or than `max_height`, in points, when given). Without it the panel grows to
-//! its content, as before.
+//! **The window's height is a cap.** The panel is never taller than the window less a margin of `space.at(4.0)` on each side: when its
+//! content is taller, the header and the footer stay where they are and the body between them scrolls. (Until 0.13.0 this was opt-in
+//! as `scroll_body(true)`, and a long form pushed its buttons off a small window; it is now the default, and `scroll_body(false)` gives
+//! the old grow-to-content panel back.) `max_height`, in points, caps it lower still.
 //!
 //! **Motion** (T3 Code's values, in `Motion`): the scrim fades over `base` (200 ms) and the panel fades and grows from 0.98 over the
 //! same; closing takes 0.6 of that, one `tick`. Under Reduce Motion both are a plain fade of one `tick`. Nothing to switch on.
@@ -35,6 +36,7 @@ pub struct Dialog<S: 'static> {
     open: bool,
     outside: bool,
     scroll: bool,
+    ruled: bool,
     max_h: Option<f32>,
     return_to: Option<String>,
     close: Option<Press<S>>,
@@ -42,7 +44,7 @@ pub struct Dialog<S: 'static> {
 
 impl<S: 'static> Dialog<S> {
     pub fn new(key: impl Into<String>, title: impl Into<String>) -> Dialog<S> {
-        Dialog { key: key.into(), title: title.into(), description: None, body: Vec::new(), footer: Vec::new(), width: 440.0, open: false, outside: true, scroll: false, max_h: None, return_to: None, close: None }
+        Dialog { key: key.into(), title: title.into(), description: None, body: Vec::new(), footer: Vec::new(), width: 440.0, open: false, outside: true, scroll: true, ruled: false, max_h: None, return_to: None, close: None }
     }
 
     pub fn description(mut self, d: impl Into<String>) -> Self {
@@ -77,9 +79,14 @@ impl<S: 'static> Dialog<S> {
         self
     }
 
-    /// The body scrolls between a fixed header and a fixed footer when the panel is too tall for the window.
+    /// The body scrolls between a fixed header and a fixed footer when the panel is too tall for the window (on by default; `false`
+    /// lets the panel grow to its content).
+    ///
+    /// `scroll_body(true)` also draws a hairline over the footer, for a panel that is meant to scroll; left alone, a panel that fits has
+    /// no rule and the spacing it always had.
     pub fn scroll_body(mut self, on: bool) -> Self {
         self.scroll = on;
+        self.ruled = on;
         self
     }
 
@@ -123,15 +130,15 @@ impl<S: 'static> Dialog<S> {
             p = p.max_h(h);
         }
         p = p.child(top);
-        p = if self.scroll {
+        p = if self.scroll && !self.body.is_empty() {
             p.child(col().key(format!("{}-body", self.key)).w_full().shrink().min_h(0.0).gap(t.metrics.stack - 4.0).scroll(ScrollSpec { stick_bottom: false }).children(std::mem::take(&mut self.body)))
         } else {
             p.children(std::mem::take(&mut self.body))
         };
         if !self.footer.is_empty() {
             let foot = row().key(format!("{}-footer", self.key)).w_full().gap(t.space.at(2.0)).justify_end().children(std::mem::take(&mut self.footer));
-            // With a scrolling body a hairline marks where the body ends and the footer, which does not move, begins.
-            p = p.child(if self.scroll { foot.pt(t.space.at(3.0)).border_sides([1.0, 0.0, 0.0, 0.0], t.c.line) } else { foot.pt(t.space.at(1.0)) });
+            // With a body that is meant to scroll, a hairline marks where the body ends and the footer, which does not move, begins.
+            p = p.child(if self.ruled { foot.pt(t.space.at(3.0)).border_sides([1.0, 0.0, 0.0, 0.0], t.c.line) } else { foot.pt(t.space.at(1.0)) });
         }
         p
     }
