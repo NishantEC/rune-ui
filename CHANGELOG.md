@@ -4,6 +4,14 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.13.0 keep `53f6d36a`.
 
+## 0.13.3
+
+### One-line menu rows
+
+- **Popup** 0.10.2 (Select, DropdownMenu, ContextMenu, Combobox): `Row::hint(words)` says what a row does as a tooltip and to
+  assistive technology without drawing a second line, and `Row::trailing(words)` puts quiet words at the row's right, before the
+  check (a value or a cost; keys stay `shortcut`). Compact menus keep every row one line high.
+
 ## 0.13.2
 
 ### A thought on the answer's edge
