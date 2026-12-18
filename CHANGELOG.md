@@ -49,6 +49,9 @@ Motion values adapted from T3 Code (MIT, Copyright (c) 2026 T3 Tools Inc.). Ever
   `Toaster::edge_gap` keep room under a top bar (T3's is 52) or over a composer. `ToastHost::expanded()`. Without `stacked` nothing moves
   from where it was (the flat list's springs, the bottom trailing default). The gallery's host story has Stacked and Top toggles and a scene
   `open-toast-stack`.
+- **Collapsible** 0.6.0: a 200 ms height tween (`Motion::base_ms`, the one ease-out): the content is wiped open from its top and the rows
+  below it move on the same curve, and back, because the toggle sets that curve for its commit (`Tx::motion_curve`). Instant under Reduce
+  Motion (`Tx::instant`, `Transition::none`). It was a cut. No option; Accordion is unchanged.
 
 ## 0.13.3
 

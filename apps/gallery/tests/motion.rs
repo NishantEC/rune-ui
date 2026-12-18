@@ -312,3 +312,74 @@ fn the_flat_list_is_unchanged_without_stacked_and_every_position_has_a_corner() 
         assert!(newest_nearest_the_edge, "{position:?}: the newest is {}: {a:?} {b:?}", if top { "first at the top" } else { "last at the bottom" });
     }
 }
+
+mod fold {
+    use super::*;
+    use gallery::ui::collapsible::Collapsible;
+    use rune::{Cx, El, col, el, text};
+    use rune_ui_style::Theme;
+
+    pub struct Mini {
+        pub open: bool,
+    }
+
+    fn mini_view(s: &Mini, cx: &mut Cx<Mini>) -> El {
+        let t = Theme::from_json(rune_ui_themes::DEFAULT, false).unwrap().with_reduced_motion(cx.is_reduced_motion());
+        let body = col().key("body").gap(8.0).child(text("One").key("l1").font(t.ty.base)).child(text("Two").key("l2").font(t.ty.base)).child(text("Three").key("l3").font(t.ty.base));
+        let c = Collapsible::<Mini>::new("fold", "More", s.open).child(body).on_toggle(|s: &mut Mini| s.open = !s.open).build(&t);
+        el().w_full().h_full().padding(100.0).child(col().w(320.0).child(c).child(el().key("after").w_full().h(10.0)))
+    }
+
+    pub fn app(open: bool, reduced: bool) -> Runtime<Mini> {
+        set_headless(false);
+        let mut rt = Runtime::new(Mini { open }, mini_view, (W, H), Env { system_dark: false, scale: 1.0 });
+        rt.set_system_reduced_motion(reduced);
+        settle(&mut rt);
+        rt
+    }
+
+    pub fn after(rt: &Runtime<Mini>) -> f32 {
+        rt.presented("after").unwrap().0[1]
+    }
+}
+
+fn clipping(rt: &Runtime<fold::Mini>, key: &str) -> bool {
+    rt.elements().into_iter().find(|e| e.key.as_deref() == Some(key)).is_some_and(|e| e.clips)
+}
+
+#[test]
+fn a_collapsible_opens_and_closes_on_one_200ms_height_tween_and_the_rows_below_follow_it() {
+    use fold::*;
+    let mut rt = app(false, false);
+    let closed = after(&rt);
+    press(&mut rt, "fold-trigger");
+    rt.frame(1.0 / 60.0);
+    let first = after(&rt) - closed;
+    assert!(first > 15.0 && first < 45.0, "after one frame the rows below are about a third of the way down (of 88): {first}");
+    assert!(clipping(&rt, "fold-content"), "the content is being wiped open");
+    let settled = until(&mut rt, |rt| (after(rt) - closed - 88.0).abs() < 0.3);
+    assert!((150.0..=220.0).contains(&settled), "it lands in about 200 ms: {settled}");
+    rt.frame(1.0 / 60.0);
+    assert!(!clipping(&rt, "fold-content"), "and nothing is masked at rest");
+    press(&mut rt, "fold-trigger");
+    rt.frame(1.0 / 60.0);
+    let (mid, content) = (after(&rt) - closed, rt.presented("fold-content").map(|p| p.0[3]));
+    assert!(mid < 80.0 && mid > 30.0, "closing is under way a frame in: {mid}");
+    assert!(content.is_some_and(|h| h < 84.0), "the content's own slot shrinks with it: {content:?}");
+    let shut = until(&mut rt, |rt| rt.presented("fold-content").is_none() && (after(rt) - closed).abs() < 0.3);
+    assert!(shut <= 260.0, "it is shut in about 200 ms: {shut}");
+}
+
+#[test]
+fn under_reduce_motion_a_collapsible_opens_and_closes_at_once() {
+    use fold::*;
+    let mut rt = app(false, true);
+    let closed = after(&rt);
+    press(&mut rt, "fold-trigger");
+    rt.frame(1.0 / 60.0);
+    assert!((after(&rt) - closed - 88.0).abs() < 0.3, "the rows below are in place on the first frame: {}", after(&rt) - closed);
+    assert!(!clipping(&rt, "fold-content"));
+    press(&mut rt, "fold-trigger");
+    rt.frame(1.0 / 60.0);
+    assert!(rt.presented("fold-content").is_none() && (after(&rt) - closed).abs() < 0.3, "and shut on the first frame");
+}

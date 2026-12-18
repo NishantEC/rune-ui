@@ -2,7 +2,7 @@
 schema = 1
 name = "collapsible"
 title = "Collapsible"
-version = "0.5.0"
+version = "0.6.0"
 type = "component"
 group = "structure"
 description = "One section that folds behind its trigger."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "collapsible.rs"
 target = "src/ui/collapsible.rs"
-sha256 = "a8b57c88aa187268b17866c25248d64fd763fd927ff428155689e2aa128f6def"
+sha256 = "68b773df46618de764189b6bdd0bd8ab422a6eb362f7f412b72801e5355255f6"
 
 # Copied only once the gallery block is installed.
 [[files]]
