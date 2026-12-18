@@ -2,7 +2,20 @@
 
 The README's release sections (`0.9.0: what the first app needed`, `0.10.0: closing the gaps`, `0.11.0: the window around a
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
-one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.14.0 keep `53f6d36a`.
+one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.14.1 keep `53f6d36a`.
+
+## 0.14.1 (2026-12-19)
+
+A design review of 0.14.0: diff colours that read, quieter header marks, wrapped lines that keep their indent, and Lucide at its own weight.
+
+- **Diff** 0.13.1: syntax colours are pulled toward the page ink until they have 4.5:1 against the wash of their own line (added, removed or plain);
+  in a light theme the green and blue tokens had about 3.7:1 on the green and red washes. `tests/` in the item checks every bundled theme, light and
+  dark. A modified file's icon is the muted ink (it was the `info` colour, which an app may use for focus or work in progress); added keeps
+  success and deleted keeps danger. The Copy path glyph is 14 points (it was the icon button's 16), muted, and a check in the success ink once
+  copied. With `wrap`, the rows after the first are set in by the line's own indent plus two characters (`hang_for`, `wrap_hanging`; `wrap_line`
+  is `wrap_hanging(.., 0)`), so a continuation does not read as a sibling at the first column.
+- **Icons** 0.11.0: the set is drawn at stroke 2, Lucide's own default and what T3 Code renders (it was 1.75, which at 16 points was about
+  a fifth thinner than a 1.5 stroke on a 16 grid had been). An app's own glyphs on the 24 grid should use the same stroke.
 
 ## 0.14.0 (2026-12-19)
 

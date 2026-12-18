@@ -1,4 +1,4 @@
-//! rune-ui registry: diff 0.13.0 Copied into your app by `rune-ui add diff`; yours to change.
+//! rune-ui registry: diff 0.13.1 Copied into your app by `rune-ui add diff`; yours to change.
 //!
 //! A unified diff, one file at a time, on the slab: a header line (a chevron, the path cut at its start so the file name stays, and
 //! `+n −n` in the success and danger inks) that folds the file open or shut, then its lines in a monospaced face: added lines on the
@@ -26,7 +26,10 @@
 //! to the file (added, deleted, modified, renamed) before the path, in its meaning's ink; `copy_path(f)` adds a Copy path button after the
 //! figures (`copied(true)` shows a check; `f` runs after the path is on the clipboard); `on_open_path(f)` makes the path itself a
 //! button, so a press on it opens the file while a press anywhere else on the header folds it. With either of those the header is a row
-//! of its own buttons, not one button. Folding was always there (the header, Return or Space); so was `wrap`.
+//! of its own buttons, not one button. The Copy path glyph is 14 points and the muted ink (a check in the success ink once copied), and a
+//! modified file's icon is the muted ink too, so only added and deleted carry a colour. Syntax colours are pulled toward the page ink until they
+//! read at 4.5:1 on the line's own wash (added, removed or plain), and with `wrap` the rows after the first hang by the line's indent and
+//! two characters ([`hang_for`]). Folding was always there (the header, Return or Space); so was `wrap`.
 //!
 //! ```ignore
 //! for (i, f) in diff::parse(&patch).iter().enumerate() { page = page.child(Diff::new(format!("d{i}"), f, s.open(i)).on_toggle(..).build(t)) }
@@ -36,9 +39,9 @@ use std::rc::Rc;
 
 use rune::{Color, El, Icon, Span, Tx, col, el, rich, row, text};
 use rune_kit::syntax::{SyntaxTheme, highlight};
-use rune_ui_style::tabular;
+use rune_ui_style::{Radius, contrast, mix, over, tabular};
 
-use super::agent::{PressTx, icon_button, mono, return_presses, slab};
+use super::agent::{PressTx, mono, return_presses, slab};
 use super::base::{Press, Shape, Theme, glyph, hit_area, paint, paint_state};
 use super::icons;
 
@@ -69,7 +72,7 @@ impl Change {
         match self {
             Change::Added => (&icons::FILE_PLUS, t.c.success.fg),
             Change::Deleted => (&icons::FILE_MINUS, t.c.danger.fg),
-            Change::Modified => (&icons::FILE_PEN, t.c.info.fg),
+            Change::Modified => (&icons::FILE_PEN, t.ink_muted()),
             Change::Renamed => (&icons::FILE_SYMLINK, t.ink_muted()),
         }
     }
@@ -117,7 +120,11 @@ fn hunk_start(header: &str) -> Option<(u32, u32)> {
 /// The colour spans of each line of `file`, by the highlighter `CodeBlock` uses. The old side (context and removed lines) and the new
 /// side (context and added lines) are each highlighted as one text, so what runs across lines stays whole; a context line takes the
 /// new side's. Empty for every line when `lang` is not one the highlighter knows.
+///
+/// Each colour is then pulled toward the page ink until it reads at 4.5:1 on the wash of the line it is on (added, removed or plain):
+/// the highlighter's hues are fixed for the page, and on a green or red wash in a light theme they fall to about 3.7:1.
 fn colour(t: &Theme, file: &FileDiff, lang: &str) -> Vec<Vec<Span>> {
+    let readable = |spans: Vec<Span>, kind: Line| -> Vec<Span> { spans.into_iter().map(|s| Span { color: s.color.map(|c| legible(c, wash(t, kind), t.ink())), ..s }).collect() };
     let side = |keep: &dyn Fn(Line) -> bool| -> String { file.lines.iter().filter(|l| keep(l.0)).map(|l| l.1.as_str()).collect::<Vec<_>>().join("\n") };
     let (old_text, new_text) = (side(&|k| matches!(k, Line::Context | Line::Removed)), side(&|k| matches!(k, Line::Context | Line::Added)));
     let theme = SyntaxTheme::from_kit(t.to_kit());
@@ -132,22 +139,44 @@ fn colour(t: &Theme, file: &FileDiff, lang: &str) -> Vec<Vec<Span>> {
                 Line::Removed => {
                     let r = slice_spans(&old_spans, old_at, old_at + len);
                     old_at += len + 1;
-                    r
+                    readable(r, Line::Removed)
                 }
                 Line::Added => {
                     let r = slice_spans(&new_spans, new_at, new_at + len);
                     new_at += len + 1;
-                    r
+                    readable(r, Line::Added)
                 }
                 Line::Context => {
                     let r = slice_spans(&new_spans, new_at, new_at + len);
                     old_at += len + 1;
                     new_at += len + 1;
-                    r
+                    readable(r, Line::Context)
                 }
             }
         })
         .collect()
+}
+
+/// What a line of this kind is painted on, as one opaque colour: the slab, with the success or danger wash over it for an added or a
+/// removed line.
+fn wash(t: &Theme, kind: Line) -> Color { // guard: allow (a return type, not a colour literal)
+    let under = over(t.c.page.bg, t.c.surface.bg);
+    match kind {
+        Line::Added => over(under, t.c.success.bg),
+        Line::Removed => over(under, t.c.danger.bg),
+        _ => under,
+    }
+}
+
+/// The least contrast a token's colour has against its line's wash.
+const MIN_CONTRAST: f32 = 4.5;
+
+/// `c` moved toward `ink` in steps of 4% until it has [`MIN_CONTRAST`] against `fill` (itself if it already has it; `ink` at the end).
+fn legible(c: Color, fill: Color, ink: Color) -> Color { // guard: allow (a return type)
+    if contrast(c, fill) >= MIN_CONTRAST {
+        return c;
+    }
+    (1..=25).map(|i| mix(c, ink, i as f32 * 0.04)).find(|m| contrast(*m, fill) >= MIN_CONTRAST).unwrap_or(ink)
 }
 
 /// The part of `spans` inside bytes `start..end`, moved to start at 0.
@@ -227,22 +256,54 @@ pub fn columns_for(width: f32, size: f32) -> usize {
 /// A line cut into pieces of at most `columns` characters: after a space or a mark when one falls in the last third of the piece, else
 /// where the piece is full. An empty line is one empty piece.
 pub fn wrap_line(words: &str, columns: usize) -> Vec<String> {
+    wrap_hanging(words, columns, 0)
+}
+
+/// How far the rows that carry a line on are set in, in characters: the line's own leading white space (a tab is four) and two more,
+/// so a continuation reads as part of the line above and not as a sibling at the first column. Never more than a third of `columns`.
+pub fn hang_for(words: &str, columns: usize) -> usize {
+    let lead: usize = words.chars().take_while(|c| c.is_whitespace()).map(|c| if c == '\t' { 4 } else { 1 }).sum();
+    (lead + 2).min(columns / 3)
+}
+
+/// [`wrap_line`] with the rows after the first `hang` characters narrower, for the indent they are drawn with.
+pub fn wrap_hanging(words: &str, columns: usize, hang: usize) -> Vec<String> {
     let columns = columns.max(8);
+    let hang = hang.min(columns / 2);
     let chars: Vec<char> = words.chars().collect();
     if chars.len() <= columns {
         return vec![words.to_owned()];
     }
     let mut out = Vec::new();
     let mut start = 0;
-    while chars.len() - start > columns {
-        let end = start + columns;
-        let floor = start + columns * 2 / 3;
+    loop {
+        let width = if start == 0 { columns } else { columns - hang };
+        if chars.len() - start <= width {
+            break;
+        }
+        let end = start + width;
+        let floor = start + width * 2 / 3;
         let cut = (floor..end).rev().find(|&i| matches!(chars[i - 1], ' ' | ',' | ';' | '/' | '-' | ')' | '(' | '.')).unwrap_or(end);
         out.push(chars[start..cut].iter().collect());
         start = cut;
     }
     out.push(chars[start..].iter().collect());
     out
+}
+
+/// The size of the Copy path glyph: smaller than the header's other marks, so the button is the quietest thing on the row.
+const COPY_GLYPH: f32 = 14.0;
+
+/// A ghost button the size of an icon button with a smaller glyph in `ink` (the muted ink at rest; the success ink once copied).
+fn copy_button<S: 'static>(t: &Theme, key: &str, name: &str, icon: &'static Icon, ink: Color, press: PressTx<S>) -> El {
+    let h = t.control.sm;
+    let face = row().key(key.to_owned()).role("button").label(name.to_owned()).help(name.to_owned()).focusable(true).size(h, h).center().radius(Radius::fit(t.radius.md, h)).round_as(t);
+    let face = paint_state(face, &t.mat.ghost, Default::default()).child(glyph(icon, COPY_GLYPH, ink));
+    let go = press.clone();
+    let face = face.on_press_tx(move |s: &mut S, tx: &mut Tx| go(s, tx));
+    let slop = t.control.slop(h);
+    let hit = hit_area::<S>(key, face, slop, slop, None);
+    if slop > 0.0 { hit.on_press_tx(move |s: &mut S, tx: &mut Tx| press(s, tx)) } else { hit }
 }
 
 /// The header's name for assistive technology: the path, then the figures that are shown.
@@ -428,7 +489,8 @@ impl<'a, S: 'static> Diff<'a, S> {
                     tx.copy(words.clone());
                     f(s);
                 });
-                bar = bar.child(icon_button(t, &format!("{}-copy-path", self.key), if self.copied { "Copied" } else { "Copy path" }, if self.copied { &icons::CHECK } else { &icons::COPY }, None, false, Some(press)));
+                let (name, icon, ink) = if self.copied { ("Copied", &icons::CHECK, t.c.success.fg) } else { ("Copy path", &icons::COPY, t.ink_muted()) };
+                bar = bar.child(copy_button(t, &format!("{}-copy-path", self.key), name, icon, ink, press));
             }
             bar
         };
@@ -458,9 +520,14 @@ impl<'a, S: 'static> Diff<'a, S> {
                 };
                 // A wrapped line leaves room for its gutter: two numbers and a space of characters.
                 let pieces = match self.wrap {
-                    Some(columns) => wrap_line(words, if numbers.is_some() { columns.saturating_sub(2 * digits + 2).max(16) } else { columns }),
+                    Some(columns) => {
+                        let columns = if numbers.is_some() { columns.saturating_sub(2 * digits + 2).max(16) } else { columns };
+                        wrap_hanging(words, columns, hang_for(words, columns))
+                    }
                     None => vec![words.clone()],
                 };
+                // Rows after the first are set in as far as the line's own indent and two characters more.
+                let hang_px = self.wrap.map_or(0.0, |c| hang_for(words, if numbers.is_some() { c.saturating_sub(2 * digits + 2).max(16) } else { c }) as f32 * style.size * 0.62);
                 let mut byte = 0usize;
                 for (n, piece) in pieces.into_iter().enumerate() {
                     let mut r = row().w_full().px(t.space.at(3.0)).gap(t.space.at(2.0));
@@ -473,6 +540,9 @@ impl<'a, S: 'static> Diff<'a, S> {
                     let mut body = if spans.is_empty() { text(shown).font(style).color(ink) } else { rich(shown, spans).font(style).color(ink) }.selectable(self.selectable);
                     if wrapped {
                         body = body.wrap().min_w(0.0).shrink();
+                        if n > 0 && hang_px > 0.0 {
+                            body = body.pl(hang_px);
+                        }
                     }
                     if let Some(nums) = &numbers {
                         // Old, then new, right-aligned; a continuation row leaves both blank.
@@ -525,6 +595,62 @@ mod wrap_tests {
     fn columns_are_a_low_count_for_the_width() {
         assert!(columns_for(480.0, 11.0) < 70 && columns_for(480.0, 11.0) > 40);
         assert_eq!(columns_for(10.0, 11.0), 16, "never fewer than 16");
+    }
+
+    #[test]
+    fn rows_after_the_first_hang_by_the_lines_indent_and_two() {
+        let line = "        .child(Button::new(\"preferences\", \"Preferences\").keys(\"cmd+,\"))";
+        let hang = hang_for(line, 40);
+        assert_eq!(hang, 10, "eight of indent and two more");
+        let rows = wrap_hanging(line, 40, hang);
+        assert!(rows.len() >= 2 && rows[0].chars().count() <= 40 && rows[1..].iter().all(|r| r.chars().count() <= 30), "{rows:?}");
+        assert_eq!(rows.concat(), line, "nothing is lost or added");
+        assert_eq!(hang_for("\tx", 40), 6, "a tab is four");
+        assert_eq!(hang_for("x", 40), 2);
+        assert_eq!(hang_for("            deep", 12), 4, "never more than a third of the width");
+        assert_eq!(wrap_hanging(line, 40, 0), wrap_line(line, 40));
+    }
+}
+
+#[cfg(test)]
+mod contrast_tests {
+    use super::*;
+
+    const CODE: &str = "// a comment\nuse std::fmt;\npub fn render(count: u32) -> String {\n    let label = \"preferences\";\n    format!(\"{label}: {}\", count + 42)\n}\n";
+
+    /// Every token of every kind of line, in every theme in both modes, reads at 4.5:1 or better on its own line's wash.
+    #[test]
+    fn syntax_colours_read_on_added_removed_and_plain_lines() {
+        let mut checked = 0;
+        for (name, _) in rune_ui_themes::ALL {
+            for dark in [false, true] {
+                let t = rune_ui_themes::by_name(name, dark).expect("a bundled theme");
+                for kind in [Line::Added, Line::Removed, Line::Context] {
+                    let file = FileDiff { path: "x.rs".to_owned(), lines: CODE.lines().map(|l| (kind, l.to_owned())).collect() };
+                    let fill = wash(&t, kind);
+                    for (line, spans) in colour(&t, &file, "rs").iter().enumerate() {
+                        for sp in spans {
+                            let c = sp.color.expect("a coloured span");
+                            let ratio = contrast(c, fill);
+                            assert!(ratio >= MIN_CONTRAST - 0.01, "{name} dark={dark} {kind:?} line {line}: {ratio:.2}:1");
+                            checked += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(checked > 100, "{checked} spans checked");
+    }
+
+    #[test]
+    fn a_colour_that_already_reads_is_left_alone_and_a_faint_one_moves_toward_the_ink() {
+        let t = rune_ui_themes::theme(false);
+        let (fill, ink) = (t.c.page.bg, t.c.page.fg);
+        let fine = mix(fill, ink, 0.9);
+        assert_eq!(legible(fine, fill, ink), fine);
+        let faint = mix(fill, ink, 0.45);
+        let moved = legible(faint, fill, ink);
+        assert!(contrast(moved, fill) >= MIN_CONTRAST && contrast(faint, fill) < MIN_CONTRAST);
     }
 }
 
