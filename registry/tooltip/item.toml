@@ -2,7 +2,7 @@
 schema = 1
 name = "tooltip"
 title = "Tooltip"
-version = "0.5.0"
+version = "0.6.0"
 type = "component"
 group = "overlays"
 description = "A short ink label on hover or focus, from rune-kit's tooltip behaviour."
@@ -20,7 +20,7 @@ stories = ["button"]
 [[files]]
 path = "tooltip.rs"
 target = "src/ui/tooltip.rs"
-sha256 = "84385fac833bf91c0e300ea1b979e62805bb6d67de3bbf403fa7c94ef0348248"
+sha256 = "c4571ea4fcd924d4a3036d30bcc14ba869071cd7e18698ea91688d185c122454"
 
 # Copied only once the gallery block is installed.
 [[files]]

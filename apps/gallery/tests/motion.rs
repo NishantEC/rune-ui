@@ -30,15 +30,15 @@ fn press(rt: &mut Runtime<App>, key: &str) {
 }
 
 
-/// Milliseconds (to the frame) until `done` holds, at most 600.
+/// Milliseconds (to the frame) until `done` holds; 9999 if it never does within two seconds.
 fn until(rt: &mut Runtime<App>, mut done: impl FnMut(&Runtime<App>) -> bool) -> f32 {
-    for i in 1..=36 {
+    for i in 1..=120 {
         rt.frame(1.0 / 60.0);
         if done(rt) {
             return i as f32 * 1000.0 / 60.0;
         }
     }
-    600.0
+    9999.0
 }
 
 fn opacity(rt: &Runtime<App>, key: &str) -> f32 {
@@ -147,4 +147,44 @@ fn a_dropdown_menu_fades_in_and_grows_from_098_in_150ms() {
 #[test]
 fn a_popover_fades_in_and_grows_from_098_in_150ms() {
     floating("popover", "popover-demo-trigger", "popover-demo-panel");
+}
+
+fn hover(rt: &mut Runtime<App>, key: &str) {
+    let (x, y) = rt.find(key).unwrap_or_else(|| panic!("no {key}"));
+    rt.pointer_move(x, y);
+}
+
+fn shown(rt: &Runtime<App>) -> bool {
+    rt.help_tooltip().is_some()
+}
+
+#[test]
+fn a_tooltip_opens_after_600ms_of_rest_and_at_once_within_400ms_of_the_last() {
+    let mut rt = item("tooltip", false);
+    hover(&mut rt, "tooltip-trigger");
+    let open = until(&mut rt, shown);
+    assert!((590.0..=640.0).contains(&open), "opens after 600 ms of rest: {open}");
+    // The gap to its element is 4 points.
+    let (_, tip) = rt.help_tooltip().unwrap();
+    let trigger = rt.elements().into_iter().find(|e| e.key.as_deref() == Some("tooltip-trigger")).unwrap().rect;
+    let gap = (tip[1] - (trigger[1] + trigger[3])).abs().min((trigger[1] - (tip[1] + tip[3])).abs());
+    assert!((gap - 4.0).abs() < 0.6, "4 points from its element: {gap} ({tip:?} vs {trigger:?})");
+    // Away: it hides; back within 400 ms it opens at once.
+    rt.pointer_move(5.0, 5.0);
+    let hidden = until(&mut rt, |rt| !shown(rt));
+    assert!(hidden < 300.0, "it hides when the pointer leaves: {hidden}");
+    for _ in 0..12 {
+        rt.frame(1.0 / 60.0);
+    }
+    hover(&mut rt, "tooltip-trigger");
+    let again = until(&mut rt, shown);
+    assert!(again < 100.0, "within the reopen window it opens at once: {again}");
+    // Long after, the full wait again.
+    rt.pointer_move(5.0, 5.0);
+    for _ in 0..90 {
+        rt.frame(1.0 / 60.0);
+    }
+    hover(&mut rt, "tooltip-trigger");
+    let late = until(&mut rt, shown);
+    assert!(late > 500.0, "after the window closes it waits again: {late}");
 }

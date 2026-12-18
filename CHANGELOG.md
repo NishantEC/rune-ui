@@ -37,6 +37,10 @@ Motion values adapted from T3 Code (MIT, Copyright (c) 2026 T3 Tools Inc.). Ever
   0.98 (`pop_scale`; it was 0.97) out of its trigger's side over 150 ms (`Motion::POP_MS`; before, springs of about 140 ms) and leaves in
   90; under Reduce Motion a fade of one `tick` (before, none beyond Rune's default). Popover grew from nothing: rune-kit's mount showed it
   at once and only faded it out. No option. HoverCard and PromptInput's `@` list keep their own 0.97 springs.
+- **Tooltip** 0.6.0: `tooltip::look(t)` opens after 600 ms of rest (was 450) and, for 400 ms after one hides, the next opens at once (was
+  300), sits 4 points from its element (Rune's default is 6 below, 4 above) and 5 from the window's edge (was 4), and fades in over 150 ms
+  and out over 90 growing from 0.98 (it had no fade). `OPEN_DELAY`, `REOPEN_WINDOW`, `OFFSET` and `MARGIN` name them. New option
+  `tooltip::look_on(t, Side::Top)`: T3 opens above; `look(t)` keeps Rune's default of below, so a place that never named a side does not move.
 
 ## 0.13.3
 
