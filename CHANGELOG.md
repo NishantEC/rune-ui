@@ -52,6 +52,15 @@ Motion values adapted from T3 Code (MIT, Copyright (c) 2026 T3 Tools Inc.). Ever
 - **Collapsible** 0.6.0: a 200 ms height tween (`Motion::base_ms`, the one ease-out): the content is wiped open from its top and the rows
   below it move on the same curve, and back, because the toggle sets that curve for its commit (`Tx::motion_curve`). Instant under Reduce
   Motion (`Tx::instant`, `Transition::none`). It was a cut. No option; Accordion is unchanged.
+- **Icons** 0.10.0: `FILE_PLUS`, `FILE_MINUS`, `FILE_PEN` and `FILE_SYMLINK` (Lucide, ISC, as the rest), for a diff's change icon.
+- **Diff** 0.13.0, all options, off by default: `line_numbers(true)` (old and new numbers from the hunk headers; `diff::line_numbers(&file)` gives
+  them as data); `syntax(true)` / `language("rust")` (colour by the highlighter `CodeBlock` uses, each side of the diff read as one text;
+  Diff now needs `rune-kit`); `sticky_header(true)` (32 points, `HEADER_HEIGHT`, the slab's fill, held at the top of the scrolling area with a
+  hairline while stuck); `change(Change::Added | Deleted | Modified | Renamed)` (an icon in its meaning's ink, its word in the header's name);
+  `copy_path(f)` with `copied(bool)` (a Copy path button after the figures); `on_open_path(f)` (the path is a button, a press elsewhere
+  on the header still folds). With `copy_path` or `on_open_path` the header is a row of its own buttons instead of one button. Folding per
+  file and `wrap(columns)` were already there (wrap leaves room for the gutter when numbers are on). `FileDiff` gained no field, so literals
+  still build; Neko says which `Change` a file has. The gallery has a "Line numbers, colour, a header with a change icon and copy path" story.
 
 ## 0.13.3
 

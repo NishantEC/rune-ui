@@ -2,7 +2,7 @@
 schema = 1
 name = "icons"
 title = "Icons"
-version = "0.9.0"
+version = "0.10.0"
 type = "base"
 group = "base"
 description = "A small icon set drawn in currentColor: Lucide glyphs (ISC) at a 1.75 stroke on a 24 point grid, plus a ring, an arc and a stop."
@@ -18,4 +18,4 @@ cargo = ["rune"]
 [[files]]
 path = "icons.rs"
 target = "src/ui/icons.rs"
-sha256 = "a29256727fe1c39a235d621be84749ef81e27338a62d70de8f88db7f889cf2eb"
+sha256 = "95dd42930bab29bacf369978caa6aa20f31b19e9c7899baea286fd1b790ea328"
