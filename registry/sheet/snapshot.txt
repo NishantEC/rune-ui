@@ -1,7 +1,9 @@
 item-sheet group 0 0 940 348
 sheet-inplace-sheet dialog 0 64 320 260
+sheet-inplace-header group 24 88 228 66
 hit(sheet-inplace-close) none 260 84 40 40
 sheet-inplace-close button 264 88 32 32
+sheet-inplace-body group 24 170 272 130
 hit(sheet-open) none 344 62 78 40
 sheet-open button 344 64 78 36
 editor-mode radiogroup 1000 -184 260 32

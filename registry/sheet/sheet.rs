@@ -1,8 +1,12 @@
-//! rune-ui registry: sheet 0.11.0 Copied into your app by `rune-ui add sheet`; yours to change.
+//! rune-ui registry: sheet 0.12.0 Copied into your app by `rune-ui add sheet`; yours to change.
 //!
 //! A panel against one edge of the window over a scrim (settings, details, a form that needs room). The **floating** material, rounded
 //! only on its free edges, a title and a close button, then its body. Behaviour is Rune's `El::modal` (focus trapped, Escape and a press
 //! outside close it). `panel` draws it in place.
+//!
+//! **The window's height is a cap.** A side sheet is the window's height and a bottom sheet is never taller than the window: the title
+//! and the `footer` stay where they are and the body between them scrolls when it is too tall (it did not before 0.12.0, and a long
+//! form lost its buttons off a small window).
 //!
 //! **Motion** (T3 Code's values, in `Motion`): the scrim fades over `base` (200 ms) and the sheet slides 32 points in from its edge while
 //! it fades, over the same; closing takes 0.6 of that, one `tick`. Under Reduce Motion both are a plain fade of one `tick`.
@@ -13,7 +17,7 @@
 
 use std::rc::Rc;
 
-use rune::{El, Transition, col, el, row, text};
+use rune::{El, ScrollSpec, Transition, col, el, row, text};
 use rune::Shadow;
 use rune_ui_style::{ButtonVariant, Recipe, weight};
 
@@ -34,6 +38,7 @@ pub struct Sheet<S: 'static> {
     title: String,
     description: Option<String>,
     body: Vec<El>,
+    footer: Vec<El>,
     side: Side,
     size: f32,
     open: bool,
@@ -43,7 +48,7 @@ pub struct Sheet<S: 'static> {
 
 impl<S: 'static> Sheet<S> {
     pub fn new(key: impl Into<String>, title: impl Into<String>) -> Sheet<S> {
-        Sheet { key: key.into(), title: title.into(), description: None, body: Vec::new(), side: Side::Right, size: 380.0, open: false, return_to: None, close: None }
+        Sheet { key: key.into(), title: title.into(), description: None, body: Vec::new(), footer: Vec::new(), side: Side::Right, size: 380.0, open: false, return_to: None, close: None }
     }
 
     pub fn description(mut self, d: impl Into<String>) -> Self {
@@ -53,6 +58,12 @@ impl<S: 'static> Sheet<S> {
 
     pub fn child(mut self, c: El) -> Self {
         self.body.push(c);
+        self
+    }
+
+    /// The buttons at the bottom right, least important first; they stay put while the body scrolls.
+    pub fn footer(mut self, buttons: Vec<El>) -> Self {
+        self.footer = buttons;
         self
     }
 
@@ -91,7 +102,7 @@ impl<S: 'static> Sheet<S> {
             Side::Left => [0.0, r, r, 0.0],
             Side::Bottom => [r, r, 0.0, 0.0],
         };
-        let mut head = col().grow(1.0).shrink().min_w(0.0).gap(t.space.at(1.0)).child(text(self.title.clone()).font(weight(t.ty.lg, t.ty.semibold)).color(t.c.floating.fg).role("heading").level(2));
+        let mut head = col().key(format!("{}-header", self.key)).grow(1.0).shrink().min_w(0.0).gap(t.space.at(1.0)).child(text(self.title.clone()).font(weight(t.ty.lg, t.ty.semibold)).color(t.c.floating.fg).role("heading").level(2));
         if let Some(d) = &self.description {
             head = head.child(text(d.clone()).font(t.ty.base).color(t.ink_muted()).wrap().min_w(0.0));
         }
@@ -104,8 +115,13 @@ impl<S: 'static> Sheet<S> {
             Side::Bottom => p.w_full().h(self.size),
             _ => p.w(self.size).h_full(),
         };
+        p = p.shrink().min_h(0.0);
         p = paint(p, &Recipe::new().fill(t.c.floating.bg).shadows(&t.elevation.lg).shadow(Shadow { spread: 1.0, color: t.c.line, ..Shadow::default() }));
-        p.child(top).children(std::mem::take(&mut self.body))
+        p = p.child(top).child(col().key(format!("{}-body", self.key)).w_full().grow(1.0).shrink().min_h(0.0).gap(t.metrics.stack - 4.0).scroll(ScrollSpec { stick_bottom: false }).children(std::mem::take(&mut self.body)));
+        if !self.footer.is_empty() {
+            p = p.child(row().key(format!("{}-footer", self.key)).w_full().gap(t.space.at(2.0)).justify_end().pt(t.space.at(3.0)).border_sides([1.0, 0.0, 0.0, 0.0], t.c.line).children(std::mem::take(&mut self.footer)));
+        }
+        p
     }
 
     pub fn build(mut self, t: &Theme, layer: &mut Vec<El>) {
