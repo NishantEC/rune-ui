@@ -269,6 +269,22 @@ pub fn search<'a>(items: &'a [CommandItem], query: &str, mode: Match) -> Vec<Hit
 }
 
 /// `text` with the characters at `at` drawn semibold in `ink` (the rest as `text` is given).
+/// The tallest the list is, in points, before it scrolls.
+const LIST_MAX: f32 = 360.0;
+
+/// How many headings the shown rows have (a heading's row sits above each run of one group).
+fn sections_of(shown: &[(String, Hit<'_>)]) -> f32 {
+    let mut n = 0;
+    let mut last: Option<&str> = None;
+    for (h, _) in shown {
+        if last != Some(h.as_str()) {
+            n += 1;
+            last = Some(h.as_str());
+        }
+    }
+    n as f32
+}
+
 fn marked(words: &str, at: &[usize], base: rune::TextStyle, strong: rune::TextStyle, ink: rune::Color, t: &Theme) -> El {
     let e = text(words.to_owned()).font(base).color(ink).truncate().min_w(0.0).a11y_hidden();
     if at.is_empty() {
@@ -473,7 +489,7 @@ impl<'a, S: 'static> Command<'a, S> {
         if self.loading {
             search = search.child(spinner_in(t, t.control.icon, t.ink_faint(), "Searching"));
         }
-        let mut list = col().key(format!("{}-list", self.key)).role("listbox").label("Commands").busy(self.loading).w_full().max_h(360.0).padding(t.space.at(1.5)).gap(1.0).clip_rounded(0.0).scroll(rune::ScrollSpec { stick_bottom: false });
+        let mut list = col().key(format!("{}-list", self.key)).role("listbox").label("Commands").busy(self.loading).w_full().max_h(LIST_MAX).padding(t.space.at(1.5)).gap(1.0).clip_rounded(0.0).scroll(rune::ScrollSpec { stick_bottom: false });
         if shown.is_empty() {
             let words = if self.loading { "Searching…".to_owned() } else { self.empty.clone() };
             list = list.child(row().w_full().h(64.0).center().child(text(words).font(t.ty.base).color(t.ink_muted())));
@@ -529,6 +545,14 @@ impl<'a, S: 'static> Command<'a, S> {
         }
         close(section.take(), &mut sections);
         list = list.children(sections);
+        // A list taller than its 360 points ends in a row cut in half; its bottom edge fades so that reads as "more below", and the
+        // space after the last row is as deep as the fade (a spacer in the scroll, since a scroller's own padding is not scrolled), so at the end of the scroll the last row is whole. A short list has neither.
+        let pad = t.space.at(1.5);
+        let content = 2.0 * pad + shown.iter().map(|(_, h)| if h.item.subtitle.is_some() { t.metrics.row + t.space.at(4.0) } else { t.metrics.row } + 1.0).sum::<f32>() + sections_of(&shown) * (28.0 + 1.0);
+        if content > LIST_MAX + 0.5 {
+            let fade = t.space.at(5.0);
+            list = list.child(el().w_full().h(fade).a11y_hidden()).clip_fade(0.0, 0.0, 0.0, fade);
+        }
         let mut p = col().key(self.key.clone()).role("dialog").label("Command palette").w(self.width).radius(t.radius.xl).round_as(t).clip_rounded(t.radius.xl);
         p = paint(p, &t.mat.floating.base).child(search);
         if let Some(e) = self.under_search.clone() {
