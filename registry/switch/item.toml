@@ -2,7 +2,7 @@
 schema = 1
 name = "switch"
 title = "Switch"
-version = "0.5.0"
+version = "0.6.0"
 type = "component"
 group = "form"
 description = "A well track that fills with ink when on, holding a floating thumb."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "switch.rs"
 target = "src/ui/switch.rs"
-sha256 = "ec8172f0860274040da559330deae6c1880ceca115dde1b0593af2342bceb518"
+sha256 = "bb0c33425a81b8de00e99f82aee5987b07321ed651d3214b482bae47afadec51"
 
 # Copied only once the gallery block is installed.
 [[files]]
