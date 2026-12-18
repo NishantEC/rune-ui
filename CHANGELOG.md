@@ -29,6 +29,10 @@ Motion values adapted from T3 Code (MIT, Copyright (c) 2026 T3 Tools Inc.). Ever
   `QUINT` (the toast curve), `tick_ms()`, `glide_ms()`, `easing()`, `enter(ms)` and `exit(ms)` (timed curves on the one ease-out curve),
   `Theme::presence(el, form, ms)` and `presence_on(el, form, enter, exit)` give an element an enter and a quicker exit, and a plain fade of one `tick` under Reduce Motion.
   No field was added or changed, so nothing that builds a `Motion` breaks. Components below need this style.
+- **Dialog** 0.12.0, **Sheet** 0.11.0, **AlertDialog** 0.5.1: the scrim fades over `base` (200 ms) and the panel fades and grows from 0.98
+  (a sheet instead slides 32 points in from its edge, `sheet::SLIDE`); closing takes 0.6 of that (one `tick`); under Reduce Motion both are a
+  plain fade of one `tick`. This is the new default, with no option: before, Rune's own 0.3 s fade was all there was. `sheet::mount` (Drawer's) is
+  unchanged; `sheet::mount_sliding` is the sheet's.
 
 ## 0.13.3
 

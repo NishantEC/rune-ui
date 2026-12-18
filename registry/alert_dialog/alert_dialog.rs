@@ -1,7 +1,8 @@
-//! rune-ui registry: alert_dialog 0.5.0. Copied into your app by `rune-ui add alert_dialog`; yours to change. Needs: button, dialog.
+//! rune-ui registry: alert_dialog 0.5.1. Copied into your app by `rune-ui add alert_dialog`; yours to change. Needs: button, dialog.
 //!
 //! A dialog that needs an answer: a press outside does not close it (Escape still means "cancel"), it has no close button, and its two
-//! answers are explicit. The destructive form makes the action the danger colour. Built on `Dialog`.
+//! answers are explicit. The destructive form makes the action the danger colour. Built on `Dialog`, so it arrives and leaves as a
+//! dialog does: scrim and panel fade, the panel grows from 0.98 (a fade of one `tick` under Reduce Motion).
 //!
 //! ```ignore
 //! AlertDialog::new("delete", "Delete the project?").description("This cannot be undone.").destructive()

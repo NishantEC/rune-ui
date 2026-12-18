@@ -1,8 +1,11 @@
-//! rune-ui registry: sheet 0.10.0 Copied into your app by `rune-ui add sheet`; yours to change.
+//! rune-ui registry: sheet 0.11.0 Copied into your app by `rune-ui add sheet`; yours to change.
 //!
 //! A panel against one edge of the window over a scrim (settings, details, a form that needs room). The **floating** material, rounded
 //! only on its free edges, a title and a close button, then its body. Behaviour is Rune's `El::modal` (focus trapped, Escape and a press
 //! outside close it). `panel` draws it in place.
+//!
+//! **Motion** (T3 Code's values, in `Motion`): the scrim fades over `base` (200 ms) and the sheet slides 32 points in from its edge while
+//! it fades, over the same; closing takes 0.6 of that, one `tick`. Under Reduce Motion both are a plain fade of one `tick`.
 //!
 //! ```ignore
 //! Sheet::new("details", "Details").side(Side::Right).child(body).open(s.details).on_close(|s: &mut App| s.details = false).build(t, &mut layer)
@@ -10,7 +13,7 @@
 
 use std::rc::Rc;
 
-use rune::{El, col, el, row, text};
+use rune::{El, Transition, col, el, row, text};
 use rune::Shadow;
 use rune_ui_style::{ButtonVariant, Recipe, weight};
 
@@ -111,25 +114,52 @@ impl<S: 'static> Sheet<S> {
         }
         let (key, close, side, return_to) = (self.key.clone(), self.close.clone(), self.side, self.return_to.clone());
         let panel = self.panel(t);
-        mount(t, layer, &key, panel, side, return_to.as_deref(), close);
+        mount_sliding(t, layer, &key, panel, side, return_to.as_deref(), close);
     }
 }
 
 /// Mounts `panel` into `layer` against `side` of the window, over a scrim: focus trapped, Escape and a press outside call `close`,
-/// focus going back to `return_to`. Sheet and Drawer share it.
+/// focus going back to `return_to`. Drawer shares it; it brings the panel and the scrim in with Rune's default fade, and the panel
+/// carries its own motion.
 pub fn mount<S: 'static>(t: &Theme, layer: &mut Vec<El>, key: &str, panel: El, side: Side, return_to: Option<&str>, close: Option<Press<S>>) {
-    let mut panel = panel;
+    let panel = trap(panel, return_to, close);
+    layer.push(el().key(format!("{key}-scrim")).absolute(0.0, 0.0).w_full().h_full().fill(t.scrim()).a11y_hidden());
+    layer.push(holder(key, panel, side));
+}
+
+/// `mount`, with T3 Code's motion: the scrim fades over `base` and the panel slides `SLIDE` points in from its edge while it fades;
+/// closing takes 0.6 of that. Under Reduce Motion both are a fade of one `tick`.
+pub fn mount_sliding<S: 'static>(t: &Theme, layer: &mut Vec<El>, key: &str, panel: El, side: Side, return_to: Option<&str>, close: Option<Press<S>>) {
+    let panel = trap(panel, return_to, close);
+    let base = t.motion.base_ms;
+    layer.push(t.presence(el().key(format!("{key}-scrim")).absolute(0.0, 0.0).w_full().h_full().fill(t.scrim()).a11y_hidden(), Transition::opacity(), base));
+    // In from its own edge: toward the middle of the window, with a fade.
+    let (x, y) = match side {
+        Side::Right => (SLIDE, 0.0),
+        Side::Left => (-SLIDE, 0.0),
+        Side::Bottom => (0.0, SLIDE),
+    };
+    layer.push(t.presence(holder(key, panel, side), Transition::offset(x, y).combined(Transition::opacity()), base));
+}
+
+/// How far a sheet travels from its edge as it arrives, in points (T3 Code's `translate-x-8`).
+pub const SLIDE: f32 = 32.0;
+
+fn trap<S: 'static>(mut panel: El, return_to: Option<&str>, close: Option<Press<S>>) -> El {
     if let Some(k) = return_to {
         panel = panel.focus_return(k);
     }
     if let Some(f) = close {
         panel = panel.modal(true, move |s: &mut S| f(s));
     }
-    layer.push(el().key(format!("{key}-scrim")).absolute(0.0, 0.0).w_full().h_full().fill(t.scrim()).a11y_hidden());
+    panel
+}
+
+fn holder(key: &str, panel: El, side: Side) -> El {
     let holder = el().key(format!("{key}-layer")).absolute(0.0, 0.0).w_full().h_full();
-    layer.push(match side {
+    match side {
         Side::Right => holder.justify_end().child(panel),
         Side::Left => holder.justify_start().child(panel),
         Side::Bottom => col().key(format!("{key}-layer")).absolute(0.0, 0.0).w_full().h_full().justify_end().child(panel),
-    });
+    }
 }

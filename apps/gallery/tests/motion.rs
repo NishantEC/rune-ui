@@ -1,0 +1,119 @@
+//! T3 Code's motion, sampled frame by frame: what an overlay does in its first 50 ms, 100 ms and when settled, on the real runtime
+//! with a real press (a commit nothing in the window caused would land at once).
+
+use gallery::{App, apply_scene, set_headless, view};
+use rune::{Env, Runtime};
+
+const W: f32 = 1320.0;
+const H: f32 = 800.0;
+
+fn item(name: &str, reduced: bool) -> Runtime<App> {
+    set_headless(false);
+    let mut s = App::default();
+    apply_scene(&mut s, &format!("item-{name}"));
+    let mut rt = Runtime::new(s, view, (W, H), Env { system_dark: false, scale: 1.0 });
+    rt.set_system_reduced_motion(reduced);
+    settle(&mut rt);
+    rt
+}
+
+fn settle(rt: &mut Runtime<App>) {
+    for _ in 0..90 {
+        rt.frame(1.0 / 60.0);
+    }
+}
+
+fn press(rt: &mut Runtime<App>, key: &str) {
+    let (x, y) = rt.find(key).unwrap_or_else(|| panic!("no {key} to press"));
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+}
+
+
+/// Milliseconds (to the frame) until `done` holds, at most 600.
+fn until(rt: &mut Runtime<App>, mut done: impl FnMut(&Runtime<App>) -> bool) -> f32 {
+    for i in 1..=36 {
+        rt.frame(1.0 / 60.0);
+        if done(rt) {
+            return i as f32 * 1000.0 / 60.0;
+        }
+    }
+    600.0
+}
+
+fn opacity(rt: &Runtime<App>, key: &str) -> f32 {
+    rt.presented(key).map_or(0.0, |p| p.1)
+}
+
+fn escape(rt: &mut Runtime<App>) {
+    rt.key(KeyEvent { key: Key::Escape, mods: Mods::default() });
+}
+
+use rune::{Key, KeyEvent, Mods};
+
+#[test]
+fn a_dialog_fades_in_and_grows_from_098_over_200ms_and_leaves_quicker() {
+    let mut rt = item("dialog", false);
+    press(&mut rt, "dialog-open");
+    rt.frame(1.0 / 60.0);
+    let (first, o) = (rt.presented("dialog-demo-dialog").expect("the dialog is mounted").0, opacity(&rt, "dialog-demo-dialog"));
+    assert!(o > 0.0 && o < 0.6, "it starts faded, not drawn whole: {o}");
+    assert!(first[2] < 440.0 && first[2] > 440.0 * 0.97, "it starts a little smaller (0.98), not 0.9: {first:?}");
+    assert!(opacity(&rt, "dialog-demo-scrim") < 0.6, "the scrim fades with it");
+    let arrive = until(&mut rt, |rt| opacity(rt, "dialog-demo-dialog") > 0.995);
+    assert!((150.0..=230.0).contains(&arrive), "arrives in about 200 ms: {arrive}");
+    assert_eq!(rt.presented("dialog-demo-dialog").unwrap().0[2], 440.0, "and rests at its size");
+    escape(&mut rt);
+    let leave = until(&mut rt, |rt| rt.presented("dialog-demo-dialog").is_none());
+    assert!(leave < arrive - 40.0, "closing ({leave} ms) is quicker than opening ({arrive} ms)");
+    assert!(rt.presented("dialog-demo-scrim").is_none(), "the scrim goes with it");
+}
+
+#[test]
+fn under_reduce_motion_a_dialog_only_fades_in_one_tick() {
+    let mut rt = item("dialog", true);
+    press(&mut rt, "dialog-open");
+    rt.frame(1.0 / 60.0);
+    let (r, o) = (rt.presented("dialog-demo-dialog").unwrap().0, opacity(&rt, "dialog-demo-dialog"));
+    assert!(o < 1.0, "it still fades: {o}");
+    assert_eq!(r[2], 440.0, "it does not grow: {r:?}");
+    let arrive = until(&mut rt, |rt| opacity(rt, "dialog-demo-dialog") > 0.995);
+    assert!(arrive <= 150.0, "the fade is one tick: {arrive}");
+}
+
+#[test]
+fn an_alert_dialog_arrives_as_a_dialog_does() {
+    let mut rt = item("alert_dialog", false);
+    press(&mut rt, "alert-open");
+    rt.frame(1.0 / 60.0);
+    let o = opacity(&rt, "alert-demo-dialog");
+    assert!(o > 0.0 && o < 0.6, "faded at first: {o}");
+    let arrive = until(&mut rt, |rt| opacity(rt, "alert-demo-dialog") > 0.995);
+    assert!((150.0..=230.0).contains(&arrive), "{arrive}");
+}
+
+#[test]
+fn a_sheet_slides_32_points_from_its_edge_while_it_fades() {
+    let mut rt = item("sheet", false);
+    let (open, key) = ("sheet-open", "sheet-demo-sheet");
+    press(&mut rt, open);
+    rt.frame(1.0 / 60.0);
+    let r = rt.presented(key).expect("the sheet is mounted").0;
+    assert!(opacity(&rt, key) < 0.6, "it fades in");
+    let rest = W - r[2];
+    assert!(r[0] > rest + 2.0 && r[0] <= rest + 32.0, "it starts out to the right of its place by less than 32: {r:?}");
+    until(&mut rt, |rt| opacity(rt, key) > 0.995);
+    assert!((rt.presented(key).unwrap().0[0] - rest).abs() < 0.5, "and rests against the edge");
+    escape(&mut rt);
+    let leave = until(&mut rt, |rt| rt.presented(key).is_none());
+    assert!(leave <= 150.0, "it leaves in about a tick and a half: {leave}");
+}
+
+#[test]
+fn under_reduce_motion_a_sheet_does_not_slide() {
+    let mut rt = item("sheet", true);
+    press(&mut rt, "sheet-open");
+    rt.frame(1.0 / 60.0);
+    let r = rt.presented("sheet-demo-sheet").unwrap().0;
+    assert!((r[0] + r[2] - W).abs() < 0.5, "it is against the edge from the first frame: {r:?}");
+}

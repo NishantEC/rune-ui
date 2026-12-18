@@ -1,4 +1,4 @@
-//! rune-ui registry: dialog 0.11.0 Copied into your app by `rune-ui add dialog`; yours to change. Needs: button.
+//! rune-ui registry: dialog 0.12.0 Copied into your app by `rune-ui add dialog`; yours to change. Needs: button.
 //!
 //! A modal panel over a scrim: the **floating** material at the dialog's radius, a title, a description, a body, a footer of buttons, a
 //! close button in its corner. Behaviour is Rune's `El::modal`: focus is trapped inside, the page behind is inert, Escape and a press
@@ -8,6 +8,9 @@
 //! the panel would be taller than the window leaves it (or than `max_height`, in points, when given). Without it the panel grows to
 //! its content, as before.
 //!
+//! **Motion** (T3 Code's values, in `Motion`): the scrim fades over `base` (200 ms) and the panel fades and grows from 0.98 over the
+//! same; closing takes 0.6 of that, one `tick`. Under Reduce Motion both are a plain fade of one `tick`. Nothing to switch on.
+//!
 //! ```ignore
 //! Dialog::new("rename", "Rename project").description("A new name for the placeholder project.").child(input)
 //!     .footer(vec![cancel, save]).open(s.renaming).on_close(|s: &mut App| s.renaming = false).build(t, &mut layer)
@@ -15,7 +18,7 @@
 
 use std::rc::Rc;
 
-use rune::{El, ScrollSpec, col, el, row, text};
+use rune::{El, ScrollSpec, Transition, col, el, row, text};
 use rune_ui_style::{ButtonVariant, weight};
 
 use super::base::{Press, Shape, Theme, paint};
@@ -150,11 +153,13 @@ impl<S: 'static> Dialog<S> {
         if let Some(f) = close {
             panel = panel.modal(outside, move |s: &mut S| f(s));
         }
-        layer.push(el().key(format!("{key}-scrim")).absolute(0.0, 0.0).w_full().h_full().fill(t.scrim()).a11y_hidden());
-        layer.push(if scroll {
+        let (base, pop) = (t.motion.base_ms, t.motion.pop_scale);
+        layer.push(t.presence(el().key(format!("{key}-scrim")).absolute(0.0, 0.0).w_full().h_full().fill(t.scrim()).a11y_hidden(), Transition::opacity(), base));
+        let holder = if scroll {
             col().key(format!("{key}-layer")).absolute(0.0, 0.0).w_full().h_full().padding(t.space.at(4.0)).justify_center().items_center().child(panel)
         } else {
             el().key(format!("{key}-layer")).absolute(0.0, 0.0).w_full().h_full().padding(t.space.at(4.0)).center().child(panel)
-        });
+        };
+        layer.push(t.presence(holder, Transition::scale(pop), base));
     }
 }
