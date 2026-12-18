@@ -2,7 +2,26 @@
 
 The README's release sections (`0.9.0: what the first app needed`, `0.10.0: closing the gaps`, `0.11.0: the window around a
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
-one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.14.1 keep `53f6d36a`.
+one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.14.2 keep `53f6d36a`.
+
+## 0.14.2 (2026-12-19)
+
+A design audit of Neko found two defects that were rune-ui's: a Switch that was off could not be seen, and a modal taller than a small window lost its buttons.
+
+- **Switch** 0.6.0: the off track has a one point rim (`off_rim(&Theme)`: the quietest mix of the ink into the well that reaches 3:1 on the page, the
+  card, the floating surface and the muted wash). The off track was 1.39:1 on a light card and about 1.9:1 in dark, under the 3:1 a control's
+  boundary needs (WCAG 1.4.11). A unit test in the item checks every bundled theme, light and dark, on each of those surfaces (and that it stays a
+  rim, 7:1 at most).
+- **Dialog** 0.13.0: the body scrolls by default. The panel is never taller than the window less a margin on each side; the header and the footer
+  (`.footer(..)`) stay in view and the body between them scrolls. `scroll_body(false)` gives back the panel that grows to its content, and `scroll_body(true)` also draws the hairline over the footer (a
+  panel that fits has no rule and the spacing it always had). An
+  `AlertDialog` is a Dialog, so it caps too. A button that an app puts inside the body rather than in `.footer(..)` scrolls with it.
+- **Sheet** 0.12.0: the same for a side or bottom sheet, and a new `.footer(vec![..])` that stays pinned under a scrolling body (with a hairline).
+  The header has the key `{key}-header` and the body `{key}-body`.
+- **Command** 0.12.0: a list taller than its 360 points fades out at its bottom edge, with room under the last row so that at the end of the
+  scroll it is whole; a short list is as before.
+- `tests/overflow.rs` in the gallery checks a Dialog and a Sheet (right, left, bottom) in a 760 by 560 window: the panel, header and footer are wholly
+  inside it and the body scrolls; a short Dialog is as tall as its content; the palette's last row clears the fade.
 
 ## 0.14.1 (2026-12-19)
 
