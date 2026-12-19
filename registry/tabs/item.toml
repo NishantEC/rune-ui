@@ -2,17 +2,17 @@
 schema = 1
 name = "tabs"
 title = "Tabs"
-version = "0.11.0"
+version = "0.12.0"
 type = "component"
 group = "structure"
-description = "Views of one place: a line under the chosen tab, a contained well or a compact pane header; keys, closable tabs and a More menu for tabs that do not fit."
+description = "Views of one place (and, as Document, the open threads of a workspace as a fused-chip strip): a line under the chosen tab, a contained well or a compact pane header; keys, closable tabs and a More menu for tabs that do not fit."
 
 [requires]
 style = ">=0.5.0, <0.12.0"
 rune = "53f6d36a96439d357a6f2a2560383d7b9e9ec9c2"
 
 [dependencies]
-registry = ["base", "icons", "popup"]
+registry = ["base", "icons", "popup", "reorder"]
 cargo = ["rune", "rune-ui-style"]
 # What the stories use besides this item: they are copied only when these are installed too.
 stories = []
@@ -20,11 +20,11 @@ stories = []
 [[files]]
 path = "tabs.rs"
 target = "src/ui/tabs.rs"
-sha256 = "41a249b7ff04fe7dfc4b3a9e180b3e1b9e096839858cc144f99b62c5dd8b6d54"
+sha256 = "785e8f3e18ab541eb38473320493f6ea11b8acd9609fca4a59e8f09a8dd32327"
 
 # Copied only once the gallery block is installed.
 [[files]]
 path = "stories.rs"
 target = "src/ui/stories/tabs.rs"
 role = "story"
-sha256 = "7821dfc80efde4fbe8ff3fb36101398c3fd9c7f30a85b9ca7299fbcf69d9780a"
+sha256 = "f3641043b4acda117a9dd76e4f7c569d3c8bc9f7bfd0724bab02ec8ca50281e6"

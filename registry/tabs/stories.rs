@@ -6,7 +6,7 @@ use super::super::icons;
 use super::super::tabs::{Activation, Tabs, TabsState, TabsVariant};
 
 pub fn item<S: 'static>() -> StoryItem<S> {
-    StoryItem::new("tabs", "Tabs", "structure").story("Line and contained", all::<S>).story("Pane, closable, manual and overflow", more::<S>)
+    StoryItem::new("tabs", "Tabs", "structure").story("Line and contained", all::<S>).story("Pane, closable, manual and overflow", more::<S>).story("Document: open threads", document::<S>)
 }
 
 fn all<S: 'static>(c: &mut Ctx<S>) -> rune::El {
@@ -83,4 +83,38 @@ fn more<S: 'static>(c: &mut Ctx<S>) -> rune::El {
         spec(t, "Manual activation: arrows move focus, Return or Space chooses", rune::col().w(360.0).child(manual)),
         spec(t, "Overflow: what does not fit folds into More tabs", rune::col().w(300.0).child(overflow)),
     ])
+}
+
+/// The open threads of a workspace: a chip fused to the page under it, a mark, a close slot, a "+" after the last tab; and the same
+/// strip too narrow for its seven tabs (the rest fold into a menu with their count).
+fn document<S: 'static>(c: &mut Ctx<S>) -> rune::El {
+    use rune::{col, el, row};
+    let acc = c.access;
+    let (t, g) = (c.t, c.g);
+    let names = ["Fix login", "Add tests", "Refactor the settings page", "Update the docs", "Plan the release", "Triage bugs", "Tidy the sidebar"];
+    let build = |key: &'static str, count: usize, at: usize, layer: &mut Vec<rune::El>| {
+        let state: TabsState = g.slot(key);
+        let mut tabs = Tabs::<S>::new(key, "Open threads").variant(TabsVariant::Document).selected(at).overflow(&state, move |s: &mut S| acc(s).slot_mut::<TabsState>(key));
+        for (i, n) in names.iter().take(count).enumerate() {
+            tabs = tabs.tab(*n, None);
+            if i == 0 {
+                tabs = tabs.leading(i, el().size(12.0, 12.0).fill(t.c.warning.bg).radius(6.0)).keep(i).trailing(i, glyph_dot(t));
+            } else if i == 2 {
+                tabs = tabs.trailing(i, glyph_dot(t));
+            }
+        }
+        tabs.actions(row().size(28.0, 28.0).center().child(rune::text("+").font(t.ty.base).color(t.ink_muted()))).on_change(move |s: &mut S, i| acc(s).choose(key, &i.to_string())).on_close(|_: &mut S, _| {}).on_reorder(|_: &mut S, _, _| {}).on_close_hidden(|_: &mut S, _| {}).build_in(t, layer)
+    };
+    let at_a = g.index("tabs-doc", 1).min(2);
+    let at_b = g.index("tabs-doc-narrow", 1).min(6);
+    let wide = build("tabs-doc", 3, at_a, c.layer);
+    let narrow = build("tabs-doc-narrow", 7, at_b, c.layer);
+    specs(t, vec![
+        spec(t, "Document: three tabs, the first kept open, one unread", col().w_full().max_w(760.0).fill(t.c.surface.bg).child(wide)),
+        spec(t, "Document: seven tabs in 520 points; the chosen one always stays", col().w_full().max_w(520.0).fill(t.c.surface.bg).child(narrow)),
+    ])
+}
+
+fn glyph_dot(t: &rune_ui_style::Theme) -> rune::El {
+    rune::el().size(8.0, 8.0).radius(4.0).fill(t.c.primary.bg).a11y_hidden()
 }

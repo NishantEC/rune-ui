@@ -4,6 +4,19 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.14.2 keep `53f6d36a`.
 
+## Unreleased
+
+Threads as tabs, for Neko: the open threads of a workspace as a strip of documents.
+
+- **Tabs** 0.12.0: `TabsVariant::Document`, a fused-chip strip. The chosen tab is a raised chip with the page's fill, rounded top corners and
+  concave curls at its feet, sliding to the tab chosen in 340 ms (`cubic-bezier(0.22, 1, 0.36, 1)`, none under Reduce Motion), over a strip a
+  notch deeper than the page. New builders, all optional: `leading`, `trailing`, `keep`, `named`, `hint`, `on_context` (right press and the
+  Menu key, with a window point), `on_middle`, `on_reorder` (drag sideways, others slide aside in 150 ms; Alt+Left and Alt+Right), `on_close_hidden`,
+  `min_tab`/`max_tab` (128..208), `actions` (a "+"), `surface`, `strip_fill`, `more_name`. Delete closes the focused tab. `TabsState` gains
+  `origin`, `lefts` and `drag`; `document_shown` says which tabs fit. The other variants are unchanged. Tabs now needs `reorder`.
+- **Reorder** 0.11.0: `Axis::X` for a row of items of different widths: `drop_index_widths`, `key_target_x` (Alt+Left, Alt+Right, Home, End),
+  `Reorder::axis(..).widths(..)`.
+
 ## 0.14.3 (2026-12-19)
 
 - **Split** 0.11.1: a handle paints over its own regions (`paint_order(1)`) and no longer over the whole window (`raise()`). Raised, the

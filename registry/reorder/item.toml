@@ -2,10 +2,10 @@
 schema = 1
 name = "reorder"
 title = "Reorder"
-version = "0.10.0"
+version = "0.11.0"
 type = "component"
 group = "structure"
-description = "A column of rows the person can put in order by dragging or with Alt and the arrows; you keep the list."
+description = "A column (or a row, `Axis::X`) of items the person can put in order by dragging or with Alt and the arrows; you keep the list."
 
 [requires]
 style = ">=0.8.0, <0.12.0"
@@ -20,7 +20,7 @@ stories = ["sidebar", "icons"]
 [[files]]
 path = "reorder.rs"
 target = "src/ui/reorder.rs"
-sha256 = "b384c71676b8e3f93b25190fd3fc920ade57d84871efff179cd43ee282835e80"
+sha256 = "f024216acd4fc817fdb023f77cd5ef23c6f64637eac7dd2c82fad4d551785866"
 
 # Copied only once the gallery block is installed.
 [[files]]

@@ -1,4 +1,4 @@
-//! rune-ui registry: tabs 0.11.0. Copied into your app by `rune-ui add tabs`; yours to change. Needs: popup.
+//! rune-ui registry: tabs 0.12.0. Copied into your app by `rune-ui add tabs`; yours to change. Needs: popup.
 //!
 //! Views of one place. **Line**: words over a hairline, the chosen tab in the first ink with a 2 point ink line under it. **Contained**:
 //! a well track holding the chosen tab raised (like a toggle group). **Pane**: the Line look made compact for the header of a side pane
@@ -12,6 +12,18 @@
 //! **Closable.** `on_close` gives every tab a close button (named "Close <tab>", shown on the chosen tab and while the pointer or focus
 //! is on a tab) and makes Cmd+W on a focused tab close it. `permanent()` keeps the last tab you added from closing.
 //!
+//! **Document** (0.12.0): the open threads of a workspace, as an editor's or a browser's tab strip. The strip is a notch deeper than the page and
+//! the chosen tab is a raised chip fused to the page below it (the same fill, rounded top corners, small concave curls at its feet,
+//! the strip's hairline broken under it); the others are muted words. The chip is one element that slides to the tab chosen (340 ms,
+//! `cubic-bezier(0.22, 1, 0.36, 1)`; none under Reduce Motion). A tab is `min_tab`..`max_tab` wide (128..208), with a leading mark
+//! (`leading`), a title and a 20 point slot that shows the `trailing` (an unread dot) at rest and the close button on the chosen tab and
+//! while the pointer or focus is on the tab. `keep` tabs show their `trailing` (a pin) always, have no close button, and stand to the
+//! left (the app keeps them first). The strip needs a [`TabsState`] (`overflow`): it measures itself and the chip follows the
+//! chosen tab. The tabs that do not fit at `min_tab` fold into a menu button with their count (the chosen one stays), `actions` (a "+")
+//! follows the last tab. `on_context` hears a right press (and the Menu key) with a window point for a menu; `on_middle` a middle click;
+//! `on_reorder` a drag sideways (4 points to start; Escape cancels; the others slide aside in 150 ms) or Alt+Left and Alt+Right
+//! (`reorder::drop_index_widths`). Delete and Cmd+W close the focused tab. `surface` is the chip's fill (the page's), `strip_fill` the strip's.
+//!
 //! **Overflow.** Give the tabs a [`TabsState`] (`overflow`) and build with `build_in`: the strip measures itself and its tabs, the
 //! tabs that do not fit move into a "More tabs" menu (the chosen tab always stays in the strip), and the menu's rows choose or close
 //! them. Without it the tabs share the row and cut their words.
@@ -23,12 +35,13 @@
 
 use std::rc::Rc;
 
-use rune::{Color, El, Icon, Key, KeyEvent, Side, Tx, col, el, row, text};
+use rune::{Anim, Color, Curve, Easing, El, Icon, Key, KeyEvent, Phase, Side, Tx, canvas, col, el, row, text};
 use rune_ui_style::{Delta, Radius, tabular};
 
 use super::base::{Choose, Press, Shape, State, States, Theme, glyph, hit_area, paint, paint_state, press};
 use super::icons;
 use super::popup::{Entry, Mount, Popup, Row, mount};
+use super::reorder;
 
 /// The looks.
 #[non_exhaustive]
@@ -39,6 +52,8 @@ pub enum TabsVariant {
     Contained,
     /// The Line look, compact, for a side pane's header.
     Pane,
+    /// A strip of open documents: the chosen tab a chip fused to the page under it (see the module's words).
+    Document,
 }
 
 /// How a tab is chosen from the keys.
@@ -60,6 +75,10 @@ pub struct TabsState {
     /// Each tab's width by index (0 until it was drawn).
     pub widths: Vec<f32>,
     pub more_open: bool,
+    /// Document: the strip's left edge, each tab's left edge, and a tab being dragged (its place, how far it moved).
+    pub origin: f32,
+    pub lefts: Vec<f32>,
+    pub drag: Option<(usize, f32)>,
 }
 
 /// Which of the tabs (by index) stay in a strip `avail` points wide: as many from the start as fit with `gap` between and room for
@@ -104,7 +123,16 @@ struct Tab {
     icon: Option<&'static Icon>,
     count: Option<usize>,
     permanent: bool,
+    leading: Option<El>,
+    trailing: Option<El>,
+    keep: bool,
+    name: Option<String>,
+    hint: Option<String>,
 }
+
+type Context<S> = Rc<dyn Fn(&mut S, usize, f32, f32)>;
+type Moved<S> = Rc<dyn Fn(&mut S, usize, usize)>;
+type Many<S> = Rc<dyn Fn(&mut S, Vec<usize>)>;
 
 pub struct Tabs<S: 'static> {
     key: String,
@@ -118,6 +146,16 @@ pub struct Tabs<S: 'static> {
     change: Option<Choose<S>>,
     close: Option<Choose<S>>,
     overflow: Option<(TabsState, StateAccess<S>)>,
+    context: Option<Context<S>>,
+    middle: Option<Choose<S>>,
+    moved: Option<Moved<S>>,
+    close_hidden: Option<Many<S>>,
+    min_tab: f32,
+    max_tab: f32,
+    actions: Option<El>,
+    surface: Option<Color>,
+    strip_fill: Option<Color>,
+    more_name: Option<String>,
 }
 
 /// The key of tab `i`.
@@ -127,12 +165,12 @@ pub fn tab_key(key: &str, i: usize) -> String {
 
 impl<S: 'static> Tabs<S> {
     pub fn new(key: impl Into<String>, name: impl Into<String>) -> Tabs<S> {
-        Tabs { key: key.into(), name: name.into(), tabs: Vec::new(), selected: 0, variant: TabsVariant::Line, activation: Activation::Automatic, pinned: None, content: None, change: None, close: None, overflow: None }
+        Tabs { key: key.into(), name: name.into(), tabs: Vec::new(), selected: 0, variant: TabsVariant::Line, activation: Activation::Automatic, pinned: None, content: None, change: None, close: None, overflow: None, context: None, middle: None, moved: None, close_hidden: None, min_tab: 128.0, max_tab: 208.0, actions: None, surface: None, strip_fill: None, more_name: None }
     }
 
     /// A tab and an optional count after its words.
     pub fn tab(mut self, label: impl Into<String>, count: Option<usize>) -> Self {
-        self.tabs.push(Tab { label: label.into(), icon: None, count, permanent: false });
+        self.tabs.push(Tab { label: label.into(), icon: None, count, permanent: false, leading: None, trailing: None, keep: false, name: None, hint: None });
         self
     }
 
@@ -149,6 +187,107 @@ impl<S: 'static> Tabs<S> {
         if let Some(t) = self.tabs.last_mut() {
             t.permanent = true;
         }
+        self
+    }
+
+    // ---- Document ---------------------------------------------------------------------------------------------------------------
+
+    /// Document: what leads tab `i` (a status mark, 12 points).
+    pub fn leading(mut self, i: usize, e: El) -> Self {
+        if let Some(t) = self.tabs.get_mut(i) {
+            t.leading = Some(e);
+        }
+        self
+    }
+
+    /// Document: what tab `i` shows in its 20 point slot at rest (an unread dot; a kept tab's pin, always).
+    pub fn trailing(mut self, i: usize, e: El) -> Self {
+        if let Some(t) = self.tabs.get_mut(i) {
+            t.trailing = Some(e);
+        }
+        self
+    }
+
+    /// Document: tab `i` is kept open: no close button (its `trailing` shows always); Cmd+W still closes it.
+    pub fn keep(mut self, i: usize) -> Self {
+        if let Some(t) = self.tabs.get_mut(i) {
+            t.keep = true;
+        }
+        self
+    }
+
+    /// Document: what assistive technology hears for tab `i` when it is more than its words ("Fix login, working").
+    pub fn named(mut self, i: usize, name: impl Into<String>) -> Self {
+        if let Some(t) = self.tabs.get_mut(i) {
+            t.name = Some(name.into());
+        }
+        self
+    }
+
+    /// Document: the tab's tooltip.
+    pub fn hint(mut self, i: usize, text: impl Into<String>) -> Self {
+        if let Some(t) = self.tabs.get_mut(i) {
+            t.hint = Some(text.into());
+        }
+        self
+    }
+
+    /// Document: a right press on a tab (or the Menu key on a focused one), with the point in window points for a menu's anchor.
+    pub fn on_context(mut self, f: impl Fn(&mut S, usize, f32, f32) + 'static) -> Self {
+        self.context = Some(Rc::new(f));
+        self
+    }
+
+    /// Document: a middle click on a tab (a browser closes it).
+    pub fn on_middle(mut self, f: impl Fn(&mut S, usize) + 'static) -> Self {
+        self.middle = Some(Rc::new(f));
+        self
+    }
+
+    /// Document: a tab dragged sideways or moved with Alt and the arrows: where it was and where it goes (you move it in your list).
+    pub fn on_reorder(mut self, f: impl Fn(&mut S, usize, usize) + 'static) -> Self {
+        self.moved = Some(Rc::new(f));
+        self
+    }
+
+    /// Document: "Close all hidden" in the overflow menu hears the places of the tabs that are not in the strip.
+    pub fn on_close_hidden(mut self, f: impl Fn(&mut S, Vec<usize>) + 'static) -> Self {
+        self.close_hidden = Some(Rc::new(f));
+        self
+    }
+
+    /// Document: the narrowest and widest a tab may be (128 and 208).
+    pub fn min_tab(mut self, w: f32) -> Self {
+        self.min_tab = w;
+        self
+    }
+
+    pub fn max_tab(mut self, w: f32) -> Self {
+        self.max_tab = w;
+        self
+    }
+
+    /// Document: what follows the last tab (a 28 point "+").
+    pub fn actions(mut self, e: El) -> Self {
+        self.actions = Some(e);
+        self
+    }
+
+    /// Document: the chip's fill, which is the page's under it (default: the theme's surface).
+    pub fn surface(mut self, c: Color) -> Self {
+        self.surface = Some(c);
+        self
+    }
+
+    /// Document: the strip's own fill (default: a notch deeper than the surface).
+    pub fn strip_fill(mut self, c: Color) -> Self {
+        self.strip_fill = Some(c);
+        self
+    }
+
+    /// Document: the overflow button's name; `{}` is the count of hidden tabs ("{} more open threads").
+    pub fn more_name(mut self, n: impl Into<String>) -> Self {
+        self.more_name = Some(n.into());
         self
     }
 
@@ -202,6 +341,9 @@ impl<S: 'static> Tabs<S> {
     }
 
     pub fn build_in(self, t: &Theme, layer: &mut Vec<El>) -> El {
+        if self.variant == TabsVariant::Document {
+            return self.build_document(t, layer);
+        }
         let variant = self.variant;
         let line = variant != TabsVariant::Contained;
         let pane = variant == TabsVariant::Pane;
@@ -365,6 +507,338 @@ impl<S: 'static> Tabs<S> {
             None => strip,
         }
     }
+}
+
+const STRIP_H: f32 = 36.0;
+const CHIP_H: f32 = 32.0;
+const TAB_H: f32 = 28.0;
+const CURL: f32 = 8.0;
+const SLOT: f32 = 20.0;
+const GAP: f32 = 2.0;
+const ACTIONS_W: f32 = 30.0;
+const MORE_W: f32 = 48.0;
+
+/// How many tabs a Document strip of `width` points shows (the chosen one always): a pure function of the width, so what is shown
+/// does not depend on how wide the shown tabs came out. The chosen tab takes 2 x 8 more for its curls.
+pub fn document_shown(n: usize, selected: usize, width: f32, min_tab: f32, actions: bool) -> Vec<usize> {
+    let mut widths = vec![min_tab; n];
+    if let Some(w) = widths.get_mut(selected) {
+        *w += 2.0 * CURL;
+    }
+    let avail = width - 16.0 - if actions { ACTIONS_W } else { 0.0 };
+    fitting(&widths, avail, GAP, MORE_W, selected)
+}
+
+fn document_ease(t: &Theme, secs: f32) -> Anim {
+    if t.reduced_motion { Anim::INSTANT } else { Curve::tween(secs, Easing::cubic(0.22, 1.0, 0.36, 1.0)).into() }
+}
+
+/// One concave curl: a square of `CURL` points whose corner touches the chip's foot, filled like the chip.
+fn curl(left: bool, color: Color) -> El {
+    let c = CURL;
+    let d = if left { format!("M{c} 0 L{c} {c} L0 {c} A{c} {c} 0 0 0 {c} 0 Z") } else { format!("M0 0 L0 {c} L{c} {c} A{c} {c} 0 0 1 0 0 Z") };
+    canvas(rune::Shape::new().fill_svg(&d, color)).size(c, c).a11y_hidden()
+}
+
+impl<S: 'static> Tabs<S> {
+    fn build_document(self, t: &Theme, layer: &mut Vec<El>) -> El {
+        let n = self.tabs.len();
+        let k = self.key.clone();
+        let selected = self.selected.min(n.saturating_sub(1));
+        let surface = self.surface.unwrap_or(t.c.surface.bg);
+        let fill = self.strip_fill.unwrap_or_else(|| if t.dark { rune_ui_style::mix(surface, t.c.page.bg, 0.5) } else { rune_ui_style::mix(surface, t.ink(), 0.04) });
+        let (state, access) = match self.overflow.clone() {
+            Some((st, a)) => (st, Some(a)),
+            None => (TabsState::default(), None),
+        };
+        let has_actions = self.actions.is_some();
+        let shown: Vec<usize> = if state.width > 0.0 { document_shown(n, selected, state.width, self.min_tab, has_actions) } else { (0..n).collect() };
+        let dragging = state.drag.filter(|(_, dx)| dx.abs() >= 4.0);
+        // The chip is its own element only when the chosen tab has been measured and nothing is being dragged; else the tab wears the fill.
+        let measured = n > 0 && state.widths.get(selected).copied().unwrap_or(0.0) > 0.0 && state.lefts.len() > selected && state.width > 0.0 && dragging.is_none();
+        let shown_widths: Vec<f32> = shown.iter().map(|&i| state.widths.get(i).copied().unwrap_or(self.min_tab)).collect();
+        let target = dragging.map(|(from, dx)| {
+            let at = shown.iter().position(|&x| x == from).unwrap_or(0);
+            (at, reorder::drop_index_widths(at, dx, &shown_widths, GAP))
+        });
+        let mut strip = row().key(k.clone()).role("tablist").label(self.name.clone()).w_full().h(STRIP_H).min_w(0.0).px(2.0 * CURL).pt(4.0).gap(GAP).items_start().fill(fill).border_sides([0.0, 0.0, 1.0, 0.0], t.c.line);
+        if measured {
+            let (x, w) = (state.lefts[selected] - state.origin, state.widths[selected]);
+            let chip = el()
+                .key(format!("{k}-chip"))
+                .absolute(x, 4.0)
+                .size(w, CHIP_H)
+                .corners([10.0, 10.0, 0.0, 0.0])
+                .fill(surface)
+                .frame_motion(document_ease(t, 0.34))
+                .a11y_hidden()
+                .child(curl(true, surface).absolute(-CURL, CHIP_H - CURL))
+                .child(curl(false, surface).absolute(w, CHIP_H - CURL));
+            strip = strip.child(chip);
+        }
+        let change = self.change.clone();
+        let close_all = self.close.clone();
+        let middle = self.middle.clone();
+        let context = self.context.clone();
+        let moved = self.moved.clone();
+        let activation = self.activation;
+        let (min_tab, max_tab) = (self.min_tab, self.max_tab);
+        let mut hidden: Vec<(usize, String, Option<El>)> = Vec::new();
+        for (i, tab) in self.tabs.into_iter().enumerate() {
+            if !shown.contains(&i) {
+                hidden.push((i, tab.label, tab.leading));
+                continue;
+            }
+            let on = i == selected;
+            let ink = if on { t.ink() } else { t.ink_muted() };
+            let name = tab.name.clone().unwrap_or_else(|| tab.label.clone());
+            let size = t.ty.sm;
+            let mut cell = row().key(tab_key(&k, i)).role("tab").label(name.clone()).focus_selected(on).focusable(true).tab_index(if on { 0 } else { -1 }).position_in_set(i + 1, n);
+            cell = cell.h(if on { CHIP_H } else { TAB_H }).w(max_tab).min_w(min_tab).max_w(max_tab).shrink().pl(10.0).pr(6.0).gap(6.0).center_y().hover_group();
+            if on {
+                cell = cell.mx(CURL).pb(CHIP_H - TAB_H);
+                cell = if measured { cell } else { cell.corners([10.0, 10.0, 0.0, 0.0]).fill(surface) };
+            } else {
+                cell = paint_state(cell.radius(t.radius.md).round_as(t), &t.mat.row, States::default());
+            }
+            if let Some(h) = &tab.hint
+                && !on
+            {
+                cell = cell.help(h.clone());
+            }
+            if let Some(l) = tab.leading {
+                cell = cell.child(el().size(12.0, 12.0).a11y_hidden().child(l));
+            }
+            cell = cell.child(text(tab.label.clone()).font(rune_ui_style::weight(size, if on { t.ty.medium } else { t.ty.regular })).color(ink).truncate().min_w(0.0).grow(1.0).a11y_hidden());
+            // The slot: always 20 x 20, so a title never jumps. A kept tab shows its trailing (a pin) always and has no x.
+            let closable = close_all.is_some() && !tab.keep;
+            let mut slot = el().key(format!("{}-slot", tab_key(&k, i))).size(SLOT, SLOT).a11y_hidden();
+            if let Some(tr) = tab.trailing
+                && (tab.keep || !on)
+            {
+                let tr = el().absolute(0.0, 0.0).size(SLOT, SLOT).child(row().size(SLOT, SLOT).center().child(tr));
+                slot = slot.child(if closable { tr.group_opacity(1.0, 0.0) } else { tr });
+            }
+            if closable && let Some(f) = close_all.clone() {
+                let mut x = close_x(t, &k, i, &name, f);
+                if !on {
+                    x = x.group_opacity(0.0, 1.0);
+                }
+                slot = slot.child(x);
+            }
+            cell = cell.child(slot);
+            if let Some(a) = access.clone() {
+                let a2 = a.clone();
+                cell = cell.on_layout(move |s: &mut S, r: [f32; 4]| {
+                    let st = a2(s);
+                    if st.widths.len() < n {
+                        st.widths.resize(n, 0.0);
+                    }
+                    if st.lefts.len() < n {
+                        st.lefts.resize(n, 0.0);
+                    }
+                    if (st.widths[i] - r[2]).abs() > 0.5 {
+                        st.widths[i] = r[2];
+                    }
+                    if (st.lefts[i] - r[0]).abs() > 0.5 {
+                        st.lefts[i] = r[0];
+                    }
+                });
+            }
+            if let Some(f) = change.clone() {
+                cell = cell.on_press(move |s: &mut S| f(s, i));
+            }
+            if let Some(f) = context.clone() {
+                cell = cell.on_secondary_press(move |s: &mut S, p: rune::PointerPress, _: &mut Tx| f(s, i, p.x, p.y));
+            }
+            if let Some(f) = middle.clone().or_else(|| close_all.clone()) {
+                cell = cell.on_middle_press(move |s: &mut S, _: &mut Tx| f(s, i));
+            }
+            // Dragging: the tab follows the pointer on its own place, the others slide aside; Up asks for the move.
+            if let (Some(f), Some(a)) = (moved.clone(), access.clone()) {
+                let drop_widths = shown_widths.clone();
+                let map = shown.clone();
+                cell = cell.on_drag(move |s: &mut S, d: &mut rune::Drag, _: &mut Tx| {
+                    let st = a(s);
+                    match d.phase {
+                        Phase::Down => {}
+                        Phase::Move => {
+                            if !d.cancelled() && (d.dx.abs() >= 4.0 || st.drag.is_some()) {
+                                st.drag = Some((i, d.dx));
+                            }
+                        }
+                        Phase::Up => {
+                            let was = st.drag.take();
+                            if !d.cancelled() && was.is_some() {
+                                let at = map.iter().position(|&x| x == i).unwrap_or(0);
+                                let to = map.get(reorder::drop_index_widths(at, d.dx, &drop_widths, GAP)).copied().unwrap_or(i);
+                                if to != i {
+                                    f(s, i, to);
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            if let (Some((_, dx)), Some((from, to))) = (dragging, target) {
+                let at = shown.iter().position(|&x| x == i).unwrap_or(0);
+                if at == from {
+                    cell = paint(cell.offset(dx, 0.0).offset_motion(Anim::INSTANT).raise(), &rune_ui_style::Recipe::new().fill(surface).shadows(&t.elevation.md));
+                } else {
+                    let step = shown_widths.get(from).copied().unwrap_or(0.0) + GAP;
+                    let by = if from < at && at <= to { -step } else if to <= at && at < from { step } else { 0.0 };
+                    cell = cell.offset(by, 0.0).offset_motion(document_ease(t, 0.15));
+                }
+            }
+            let (shown2, k2, close, choose, moved2) = (shown.clone(), k.clone(), close_all.clone(), change.clone(), moved.clone());
+            cell = cell.on_key(move |s: &mut S, ev: &KeyEvent, tx: &mut Tx| {
+                let w = matches!(&ev.key, Key::Text(w) if w.eq_ignore_ascii_case("w"));
+                if (ev.mods.cmd && !ev.mods.alt && w) || (!ev.mods.cmd && !ev.mods.alt && !ev.mods.ctrl && matches!(ev.key, Key::Delete | Key::Backspace)) {
+                    return match &close {
+                        Some(c) => {
+                            c(s, i);
+                            true
+                        }
+                        None => false,
+                    };
+                }
+                if let Some(f) = &moved2
+                    && let Some(at) = shown2.iter().position(|&x| x == i)
+                    && let Some(to) = reorder::key_target_x(ev, at, shown2.len())
+                {
+                    let to = shown2[to];
+                    f(s, i, to);
+                    tx.focus(tab_key(&k2, to), true);
+                    return true;
+                }
+                if ev.mods.cmd || ev.mods.alt || ev.mods.ctrl {
+                    return false;
+                }
+                let at = shown2.iter().position(|&x| x == i).unwrap_or(0);
+                let m = shown2.len();
+                let to = match ev.key {
+                    Key::Right => shown2[(at + 1) % m],
+                    Key::Left => shown2[(at + m - 1) % m],
+                    Key::Home => shown2[0],
+                    Key::End => shown2[m - 1],
+                    Key::Enter | Key::Text(_) if activation == Activation::Manual && (matches!(ev.key, Key::Enter) || matches!(&ev.key, Key::Text(w) if w == " ")) => {
+                        if let Some(f) = &choose {
+                            f(s, i);
+                        }
+                        return true;
+                    }
+                    _ => return false,
+                };
+                if activation == Activation::Automatic
+                    && let Some(f) = &choose
+                {
+                    f(s, to);
+                }
+                tx.focus(tab_key(&k2, to), true);
+                true
+            });
+            strip = strip.child(cell);
+        }
+        if let Some(a) = self.actions {
+            strip = strip.child(row().key(format!("{k}-actions")).h(TAB_H).center_y().child(a));
+        }
+        if !hidden.is_empty()
+            && let Some(access) = access.clone()
+        {
+            let name = self.more_name.clone().unwrap_or_else(|| "{} more open tabs".to_owned());
+            strip = strip.child(doc_more(t, &k, More { hidden, open: state.more_open, access, change: change.clone(), close_hidden: self.close_hidden.clone(), name }, layer));
+        }
+        if let Some(a) = access {
+            strip = strip.on_layout(move |s: &mut S, r: [f32; 4]| {
+                let st = a(s);
+                if (st.width - r[2]).abs() > 0.5 {
+                    st.width = r[2];
+                }
+                if (st.origin - r[0]).abs() > 0.5 {
+                    st.origin = r[0];
+                }
+            });
+        }
+        match self.content {
+            Some(c) => {
+                let panel = col().key(format!("{k}-panel")).role("tabpanel").labelled_by(tab_key(&k, selected)).w_full().child(c);
+                col().w_full().child(strip).child(panel)
+            }
+            None => strip,
+        }
+    }
+}
+
+/// A Document tab's close button: 20 points, a faint close mark, named "Close <tab>", out of the Tab order.
+fn close_x<S: 'static>(t: &Theme, key: &str, i: usize, label: &str, close: Choose<S>) -> El {
+    let ckey = format!("{}-close", tab_key(key, i));
+    let f: Press<S> = press(move |s: &mut S| close(s, i));
+    let g = f.clone();
+    let mut b = row().key(ckey.clone()).role("button").label(format!("Close {label}")).help(format!("Close {label}")).focusable(true).tab_index(-1).size(SLOT, SLOT).center().radius(6.0).round_as(t);
+    b = paint_state(b, &t.mat.ghost, States::default()).child(glyph(&icons::CLOSE, t.control.icon_sm, t.ink_muted()));
+    hit_area(&ckey, b.on_press(move |s: &mut S| g(s)), 3.0, 0.0, Some(f))
+}
+
+/// What the overflow button of a Document strip is built from.
+struct More<S: 'static> {
+    hidden: Vec<(usize, String, Option<El>)>,
+    open: bool,
+    access: StateAccess<S>,
+    change: Option<Choose<S>>,
+    close_hidden: Option<Many<S>>,
+    name: String,
+}
+
+/// The overflow button of a Document strip (a chevron and the count of tabs left out) and its menu: a row for each, then "Close all hidden".
+fn doc_more<S: 'static>(t: &Theme, key: &str, m: More<S>, layer: &mut Vec<El>) -> El {
+    let More { hidden, open, access, change, close_hidden, name } = m;
+    let name = name.as_str();
+    let more = format!("{key}-more");
+    let acc = access.clone();
+    let toggle = press(move |s: &mut S| {
+        let st = acc(s);
+        st.more_open = !st.more_open;
+    });
+    let n = hidden.len();
+    let label = name.replace("{}", &n.to_string());
+    let mut face = row().key(more.clone()).role("button").label(label.clone()).help(label).expanded(open).focusable(true).h(TAB_H).px(6.0).gap(2.0).center().radius(t.radius.md).round_as(t);
+    face = paint_state(face, &t.mat.ghost, States { selected: open, ..States::default() })
+        .child(glyph(&icons::CHEVRON_DOWN, t.control.icon_sm, t.ink_muted()))
+        .child(text(n.to_string()).font(tabular(t.ty.xs)).color(t.ink_muted()).a11y_hidden());
+    let f = toggle.clone();
+    face = face.on_press(move |s: &mut S| f(s));
+    let anchor = row().key(format!("{more}-anchor")).child(face);
+    if open {
+        let acc = access.clone();
+        let shut = press(move |s: &mut S| acc(s).more_open = false);
+        let mut popup = Popup::<S>::new(more.clone(), "menu", "Open threads");
+        let places: Vec<usize> = hidden.iter().map(|h| h.0).collect();
+        for (i, label, lead) in hidden {
+            let mut r = Row::new(label).key(format!("{more}-{i}"));
+            if let Some(l) = lead {
+                r = r.image(l);
+            }
+            if let Some(f) = change.clone() {
+                let acc = access.clone();
+                r = r.on_select(move |s: &mut S| {
+                    acc(s).more_open = false;
+                    f(s, i);
+                });
+            }
+            popup.entries.push(Entry::Row(r));
+        }
+        if let Some(f) = close_hidden {
+            let acc = access.clone();
+            popup.entries.push(Entry::Row(Row::new("Close all hidden").key(format!("{more}-close-hidden")).on_select(move |s: &mut S| {
+                acc(s).more_open = false;
+                f(s, places.clone());
+            })));
+        }
+        let surface = popup.surface(t, shut.clone());
+        let at = format!("{more}-anchor");
+        mount(t, layer, surface, Mount { key: &more, anchor: &at, side: Side::Bottom, return_to: &more }, shut);
+    }
+    anchor
 }
 
 /// A tab's close button: its own 18 point target, a faint close mark, named "Close <tab>". Out of the Tab order (Cmd+W on the tab
