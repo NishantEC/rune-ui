@@ -4,6 +4,11 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.14.2 keep `53f6d36a`.
 
+## 0.14.5 (2026-12-19)
+
+- **Tabs** 0.12.1: `Tabs::bare(true)` draws a Document strip with no fill and no rule under it, for a strip that stands in the window's title
+  bar above the page it opens onto. The chip keeps the page's fill. Nothing else changes.
+
 ## 0.14.4 (2026-12-19)
 
 Threads as tabs, for Neko: the open threads of a workspace as a strip of documents.

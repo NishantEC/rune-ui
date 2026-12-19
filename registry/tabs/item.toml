@@ -2,7 +2,7 @@
 schema = 1
 name = "tabs"
 title = "Tabs"
-version = "0.12.0"
+version = "0.12.1"
 type = "component"
 group = "structure"
 description = "Views of one place (and, as Document, the open threads of a workspace as a fused-chip strip): a line under the chosen tab, a contained well or a compact pane header; keys, closable tabs and a More menu for tabs that do not fit."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "tabs.rs"
 target = "src/ui/tabs.rs"
-sha256 = "785e8f3e18ab541eb38473320493f6ea11b8acd9609fca4a59e8f09a8dd32327"
+sha256 = "5ad5f169e69d898cf8e376e083c55bdcb3ddc1e30f57756dba096de4ca34f6e9"
 
 # Copied only once the gallery block is installed.
 [[files]]

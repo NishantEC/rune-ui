@@ -155,6 +155,7 @@ pub struct Tabs<S: 'static> {
     actions: Option<El>,
     surface: Option<Color>,
     strip_fill: Option<Color>,
+    bare: bool,
     more_name: Option<String>,
 }
 
@@ -165,7 +166,7 @@ pub fn tab_key(key: &str, i: usize) -> String {
 
 impl<S: 'static> Tabs<S> {
     pub fn new(key: impl Into<String>, name: impl Into<String>) -> Tabs<S> {
-        Tabs { key: key.into(), name: name.into(), tabs: Vec::new(), selected: 0, variant: TabsVariant::Line, activation: Activation::Automatic, pinned: None, content: None, change: None, close: None, overflow: None, context: None, middle: None, moved: None, close_hidden: None, min_tab: 128.0, max_tab: 208.0, actions: None, surface: None, strip_fill: None, more_name: None }
+        Tabs { key: key.into(), name: name.into(), tabs: Vec::new(), selected: 0, variant: TabsVariant::Line, activation: Activation::Automatic, pinned: None, content: None, change: None, close: None, overflow: None, context: None, middle: None, moved: None, close_hidden: None, min_tab: 128.0, max_tab: 208.0, actions: None, surface: None, strip_fill: None, bare: false, more_name: None }
     }
 
     /// A tab and an optional count after its words.
@@ -282,6 +283,13 @@ impl<S: 'static> Tabs<S> {
     /// Document: the strip's own fill (default: a notch deeper than the surface).
     pub fn strip_fill(mut self, c: Color) -> Self {
         self.strip_fill = Some(c);
+        self
+    }
+
+    /// Document: no fill and no rule under the strip, for a strip that stands in a window's title bar above the page it opens onto
+    /// (the chip still has the page's fill, so it joins the page below).
+    pub fn bare(mut self, on: bool) -> Self {
+        self.bare = on;
         self
     }
 
@@ -561,7 +569,10 @@ impl<S: 'static> Tabs<S> {
             let at = shown.iter().position(|&x| x == from).unwrap_or(0);
             (at, reorder::drop_index_widths(at, dx, &shown_widths, GAP))
         });
-        let mut strip = row().key(k.clone()).role("tablist").label(self.name.clone()).w_full().h(STRIP_H).min_w(0.0).px(2.0 * CURL).pt(4.0).gap(GAP).items_start().fill(fill).border_sides([0.0, 0.0, 1.0, 0.0], t.c.line);
+        let mut strip = row().key(k.clone()).role("tablist").label(self.name.clone()).w_full().h(STRIP_H).min_w(0.0).px(2.0 * CURL).pt(4.0).gap(GAP).items_start();
+        if !self.bare {
+            strip = strip.fill(fill).border_sides([0.0, 0.0, 1.0, 0.0], t.c.line);
+        }
         if measured {
             let (x, w) = (state.lefts[selected] - state.origin, state.widths[selected]);
             let chip = el()
