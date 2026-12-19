@@ -202,7 +202,7 @@ impl<S: 'static> Split<S> {
         let mid = (HANDLE - 1.0) / 2.0;
         let line = el().absolute(mid, 0.0).h_full().w(1.0).fill(t.c.line).a11y_hidden();
         let name = if me.name.is_empty() { if e == Edge::Left { "left region".to_owned() } else { "right region".to_owned() } } else { me.name.clone() };
-        let mut h = col().key(hk).role("separator").label(format!("Resize {name}")).range_value(f64::from(shown), 0.0, f64::from(me.max)).description(if me.collapsed { "Collapsed" } else { "" }).focusable(true).h_full().w(HANDLE).mx(-mid).cursor(Cursor::ResizeColumn).radius(HANDLE / 2.0).focus_ring(t.control.ring, 0.0, t.c.ring).raise().child(line);
+        let mut h = col().key(hk).role("separator").label(format!("Resize {name}")).range_value(f64::from(shown), 0.0, f64::from(me.max)).description(if me.collapsed { "Collapsed" } else { "" }).focusable(true).h_full().w(HANDLE).mx(-mid).cursor(Cursor::ResizeColumn).radius(HANDLE / 2.0).focus_ring(t.control.ring, 0.0, t.c.ring).paint_order(1).child(line);
         h = match self.pinned {
             Some((pe, State::Hover)) if pe == e => h.fill(t.c.hover),
             Some((pe, State::FocusVisible)) if pe == e => h.border(t.control.ring, t.c.ring),

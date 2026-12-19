@@ -2,7 +2,7 @@
 schema = 1
 name = "split"
 title = "Split"
-version = "0.11.0"
+version = "0.11.1"
 type = "component"
 group = "structure"
 description = "The regions of a window with drag handles: a left sidebar, the centre and a right pane, each side with a width in points, least and most, a saved width, double-click to reset, keys and collapse."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "split.rs"
 target = "src/ui/split.rs"
-sha256 = "68c5f57858374382c5d24b41989da8c31e12fcef4ff51432661cb27e2f1df53a"
+sha256 = "fef3b7764cf729ad3b7d794682a19594b10af96f1cfafaf0b8d7162ed8ea2191"
 
 # Copied only once the gallery block is installed.
 [[files]]

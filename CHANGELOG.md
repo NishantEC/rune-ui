@@ -4,6 +4,11 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.14.2 keep `53f6d36a`.
 
+## 0.14.3 (2026-12-19)
+
+- **Split** 0.11.1: a handle paints over its own regions (`paint_order(1)`) and no longer over the whole window (`raise()`). Raised, the
+  hairline between the centre and a docked pane drew across any dialog or palette opened over the window.
+
 ## 0.14.2 (2026-12-19)
 
 A design audit of Neko found two defects that were rune-ui's: a Switch that was off could not be seen, and a modal taller than a small window lost its buttons.
