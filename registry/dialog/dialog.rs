@@ -1,4 +1,4 @@
-//! rune-ui registry: dialog 0.13.0 Copied into your app by `rune-ui add dialog`; yours to change. Needs: button.
+//! rune-ui registry: dialog 0.13.1 Copied into your app by `rune-ui add dialog`; yours to change. Needs: button.
 //!
 //! A modal panel over a scrim: the **floating** material at the dialog's radius, a title, a description, a body, a footer of buttons, a
 //! close button in its corner. Behaviour is Rune's `El::modal`: focus is trapped inside, the page behind is inert, Escape and a press
@@ -9,7 +9,7 @@
 //! as `scroll_body(true)`, and a long form pushed its buttons off a small window; it is now the default, and `scroll_body(false)` gives
 //! the old grow-to-content panel back.) `max_height`, in points, caps it lower still.
 //!
-//! **Motion** (T3 Code's values, in `Motion`): the scrim fades over `base` (200 ms) and the panel fades and grows from 0.98 over the
+//! **Motion** (the values are in `Motion`): the scrim fades over `base` (200 ms) and the panel fades and grows from 0.98 over the
 //! same; closing takes 0.6 of that, one `tick`. Under Reduce Motion both are a plain fade of one `tick`. Nothing to switch on.
 //!
 //! ```ignore

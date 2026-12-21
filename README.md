@@ -463,7 +463,7 @@ between them. `docs/recipes.md` has the full table.
 
 ## Themes
 
-A theme is one JSON file with a `light` mode and a `dark` mode, checked against `crates/rune-ui-themes/theme.schema.json`. Unknown keys are errors. To make your own, copy `themes/default.json`, change values, and run `cargo test -p rune-ui-themes`. The tests check contrast for every role, light/dark parity, and agreement with the schema. While developing, `rune_ui_themes::load(path, dark)` reloads a file from disk.
+A theme is one JSON file with a `light` mode and a `dark` mode, checked against `crates/rune-ui-themes/theme.schema.json`. Unknown keys are errors. To make your own, copy `themes/default.json`, change values, and run `cargo test -p rune-ui-themes`. The tests check contrast for every role, light and dark define the same keys, and agreement with the schema. While developing, `rune_ui_themes::load(path, dark)` reloads a file from disk.
 
 ## What Rune cannot draw yet
 

@@ -56,7 +56,7 @@ pub enum Bubble {
     /// Sunken into the page like a text field's well, lit from above: a tint pressed in with a soft inner shadow, no heavy fill.
     Well,
     /// A flat tint (the theme's `subtle` surface) with the largest corner, right-aligned like the others: the person's words as a
-    /// chat bubble, the look of T3 Code's message (adapted from its MIT source, see NOTICE of the app that installs this).
+    /// chat bubble.
     Filled,
 }
 

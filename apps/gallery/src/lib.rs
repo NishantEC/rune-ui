@@ -124,7 +124,7 @@ pub fn apply_scene(s: &mut App, name: &str) {
         return;
     }
     if name == "open-toast-stack" {
-        // T3 Code's stack: three messages, the top right, the newest in front.
+        // The stack: three messages, the top right, the newest in front.
         s.g.only = Some("toast".to_owned());
         s.g.flags.insert("toast-stacked".to_owned(), true);
         s.g.flags.insert("toast-top".to_owned(), true);

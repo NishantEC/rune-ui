@@ -54,7 +54,7 @@ fn wrapped<S: 'static>(c: &mut Ctx<S>) -> El {
     specs(t, vec![spec_wide(t, "With wrap(columns), a long line carries on in rows of its own", 600.0, col)])
 }
 
-/// T3 Code's diff: old and new numbers, syntax colour, a 32 point sticky header with the change's icon, the path as a button and Copy path.
+/// A diff with old and new numbers, syntax colour, a 32 point sticky header with the change's icon, the path as a button and Copy path.
 fn numbered<S: 'static>(c: &mut Ctx<S>) -> El {
     let (t, g, acc) = (c.t, c.g, c.access);
     let files = parse(PATCH);

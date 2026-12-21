@@ -556,9 +556,9 @@ fn the_palette_moves_with_up_and_down_chooses_with_return_and_cmd_return_and_clo
     key(&mut rt, Key::Up);
     assert_eq!(rt.state.g.index("command-at", 0), 7, "Up wraps to the last of eight rows");
     key(&mut rt, Key::Enter);
-    assert_eq!(rt.state.g.choice("command-chose", ""), "t3", "Return chooses the highlighted row");
+    assert_eq!(rt.state.g.choice("command-chose", ""), "third", "Return chooses the highlighted row");
     key_with(&mut rt, Key::Enter, cmd());
-    assert_eq!(rt.state.g.choice("command-chose", ""), "t3 (alternate)", "Command+Return is the alternate");
+    assert_eq!(rt.state.g.choice("command-chose", ""), "third (alternate)", "Command+Return is the alternate");
     key(&mut rt, Key::Escape);
     assert!(!has(&rt, "command-demo"), "Escape closes");
 }

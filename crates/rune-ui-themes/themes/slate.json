@@ -1,7 +1,7 @@
 {
   "$schema": "./theme.schema.json",
   "name": "slate",
-  "description": "Slate: a nearly colourless, dense tool look. Pure black page in dark and near-white in light, a flush sidebar split by a hairline, 14 and 12 point type, 8 point corners, flat inks, and one identity colour (a deep teal) for primary buttons, focus and links. Values adapted from T3 Code (MIT, Copyright (c) 2026 T3 Tools Inc.); changed: laid out as a rune-ui theme, with the identity colour swapped for teal.",
+  "description": "Slate: a nearly colourless, dense tool look. Pure black page in dark and near-white in light, a flush sidebar split by a hairline, 14 and 12 point type, 8 point corners, flat inks, and one identity colour (a deep teal) for primary buttons, focus and links.",
   "base": {
     "spacing": {
       "$value": 4

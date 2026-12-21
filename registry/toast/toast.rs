@@ -1,4 +1,4 @@
-//! rune-ui registry: toast 0.12.0. Copied into your app by `rune-ui add toast`; yours to change.
+//! rune-ui registry: toast 0.12.1. Copied into your app by `rune-ui add toast`; yours to change.
 //!
 //! A short message that comes and goes: the **floating** material, an optional meaning icon, a title and a line under it, one action
 //! ("Undo") and a close button. It is a polite live region, so assistive technology reads each new toast without moving focus.
@@ -13,7 +13,7 @@
 //!   Pressing the action dismisses the toast and tells you its tag; Escape on a focused toast dismisses it. Which key reaches the
 //!   newest toast is yours: bind it and send focus to [`ToastHost::focus_target`].
 //!
-//! **Stacked mode** (`Toasts::stacked(true)`, T3 Code's): the newest toast is in front at full size and each older one is a plate behind
+//! **Stacked mode** (`Toasts::stacked(true)`): the newest toast is in front at full size and each older one is a plate behind
 //! it, 10% smaller for each step back and peeking 12 points past it (`PEEK`); the pointer over the stack or focus inside it (the same
 //! moment the timers stop) spreads them into a list, newest nearest the window's edge, 12 points apart. A toast comes in from its edge
 //! over 0.5 s on an ease-out-quint (`Motion::QUINT`) and leaves in 0.3; its close button is a small round button on the toast's top
@@ -81,7 +81,7 @@ impl<S: 'static> Toast<S> {
         self
     }
 
-    /// The close button as a small round button on the toast's top right corner (half outside it) instead of in its row, as T3 Code's.
+    /// The close button as a small round button on the toast's top right corner (half outside it) instead of in its row, where it does not push the words aside.
     /// Off by default; stacked mode turns it on.
     pub fn corner_close(mut self, on: bool) -> Self {
         self.corner = on;
@@ -140,7 +140,7 @@ pub enum Position {
     BottomCenter,
     /// The bottom left (the bottom right in a right-to-left window).
     BottomLeading,
-    /// The top right (T3 Code's): newest first, nearest the top edge.
+    /// The top right: newest first, nearest the top edge.
     TopTrailing,
     /// Centred along the top edge.
     TopCenter,
@@ -452,14 +452,14 @@ impl<S: 'static> Toasts<S> {
         self
     }
 
-    /// T3 Code's stack: older toasts are plates behind the newest, spread into a list while the pointer or focus is on them, each with
+    /// The stack: older toasts are plates behind the newest, spread into a list while the pointer or focus is on them, each with
     /// its close button on its corner, in from its edge over 0.5 s. Off by default: a flat list.
     pub fn stacked(mut self, on: bool) -> Self {
         self.stacked = on;
         self
     }
 
-    /// Room kept between the stack and the window's edge it is on, in points, beyond the usual margin: under a top bar (T3 Code's is 52),
+    /// Room kept between the stack and the window's edge it is on, in points, beyond the usual margin: under a top bar (52 points, say),
     /// over a composer.
     pub fn edge_gap(mut self, points: f32) -> Self {
         self.gap = points.max(0.0);

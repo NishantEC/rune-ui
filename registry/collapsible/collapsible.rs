@@ -1,7 +1,7 @@
-//! rune-ui registry: collapsible 0.6.0. Copied into your app by `rune-ui add collapsible`; yours to change.
+//! rune-ui registry: collapsible 0.6.1. Copied into your app by `rune-ui add collapsible`; yours to change.
 //!
 //! One section that folds behind its trigger: a row with a chevron that turns, saying `expanded` to assistive technology, and the
-//! content under it while open. **Motion** (T3 Code's 200 ms height tween): the content is wiped open from its top and the rows below it
+//! content under it while open. **Motion** (a 200 ms height tween): the content is wiped open from its top and the rows below it
 //! move down on the same 200 ms curve (`Motion::base_ms`, the one ease-out), and back; the press that toggles it sets that curve for
 //! its commit (`Tx::motion_curve`). Under Reduce Motion the fold lands at once.
 //!

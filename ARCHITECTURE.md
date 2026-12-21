@@ -109,7 +109,7 @@ until `item.toml` is updated (`rune-ui registry hash`).
 ## Tests
 
 - **Style**: each material's recipe paints the expected layers; the resolver's precedence; contrast of every role's text on its
-  surface; light/dark parity; unknown theme keys fail; the schema and the parser agree.
+  surface; light and dark define the same keys; unknown theme keys fail; the schema and the parser agree.
 - **Items**: an accessibility check (roles, names, states) and a layout snapshot per item; a guard that components read tokens only;
   hashes in `item.toml` match the files.
 - **Gallery**: every story renders in both modes; pixel checks on a few materials; `apps/gallery/scripts/snap.sh` writes PNGs.

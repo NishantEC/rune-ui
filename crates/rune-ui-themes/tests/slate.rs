@@ -1,5 +1,5 @@
-//! Slate is flat on purpose: a hairline instead of a lit edge, one flat ink, no grain and no texture. It keeps T3-like measurements
-//! (values adapted from T3 Code, MIT, Copyright (c) 2026 T3 Tools Inc.) and its identity colour is a teal that passes the same contrast.
+//! Slate is flat on purpose: a hairline instead of a lit edge, one flat ink, no grain and no texture. It keeps a dense tool look's measurements
+//! and its identity colour is a teal that passes the same contrast.
 
 use rune_ui_style::{Op, contrast, over, plan};
 use rune_ui_themes::by_name;

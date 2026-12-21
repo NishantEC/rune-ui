@@ -1,0 +1,8 @@
+rune-ui
+Copyright (c) 2026 The rune-ui authors. Released under the MIT License (see LICENSE).
+
+- Lucide (https://lucide.dev), ISC. The icon set in registry/icons. The licence text is registry/icons/LICENSE-LUCIDE.txt.
+- T3 Code (https://github.com/pingdotgg/t3code), MIT, Copyright (c) 2026 T3 Tools Inc. The licence text is
+  THIRD_PARTY_LICENSES/t3code-LICENSE.txt. Taken and changed: the values of the Slate theme (crates/rune-ui-themes/themes/slate.json,
+  with the identity colour swapped for teal) and the motion values of the overlays (durations, scale and curves in `Motion` and in
+  popup, popover, tooltip, dialog, sheet, toast and collapsible), laid out as rune-ui's own themes and options.

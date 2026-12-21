@@ -9,7 +9,7 @@ sidebar-tasks navigation 332 64 240 400
 sidebar-tasks-list-0 listbox 340 97 224 147
 sidebar-t1 option 340 97 224 36
 sidebar-t2 option 340 134 224 36
-sidebar-t3 option 340 171 224 36
+sidebar-third option 340 171 224 36
 sidebar-t4 option 340 208 224 36
 sidebar-people-bar navigation 0 512 240 400
 sidebar-new button 8 520 224 36

@@ -400,7 +400,7 @@ impl<'a, S: 'static> PromptInput<'a, S> {
         let live = if streaming { stop.is_some() } else { send.is_some() };
         let face = row().key(key.clone()).role("button").label(if streaming { "Stop" } else { "Send" }).help(if streaming { "Stop (Escape)" } else { "Send (Return)" }).focusable(live).size(h, h).center().radius(h / 2.0);
         let arrow = if live { t.c.primary.fg } else { t.ink_faint() };
-        // Off, it is a flat disc of the ink at 12% (T3 Code's disabled send button); on, the ink material.
+        // Off, it is a flat disc of the ink at 12% (a disabled send button); on, the ink material.
         let face = if live { paint_state(face, &t.mat.ink, states(None, false, false)) } else { face.fill(t.ink().alpha(0.12)) };
         let mut face = face.child(glyph(if streaming { &icons::STOP } else { &icons::ARROW_UP }, t.control.icon, arrow));
         if !live {

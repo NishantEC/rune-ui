@@ -34,7 +34,7 @@ fn all<S: 'static>(c: &mut Ctx<S>) -> rune::El {
         .list(Some("Today"), "Tasks from today", vec![
             task("t1", "Retry failed pages", "Running").lead(spinner_in(t, t.control.icon, t.ink_muted(), "Running")),
             task("t2", "Upgrade the parser", "Done").lead(dot(t.c.success.solid)),
-            task("t3", "Delete old fixtures", "Needs you").lead(glyph(&icons::WARNING, t.control.icon, t.c.warning.fg)),
+            task("third", "Delete old fixtures", "Needs you").lead(glyph(&icons::WARNING, t.control.icon, t.c.warning.fg)),
             task("t4", "Write the migration guide", "Pending").icon(&icons::FILE_TEXT),
         ])
         .build(t);

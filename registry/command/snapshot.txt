@@ -12,7 +12,7 @@ command-inline-settings option 6 324 508 36
 command-inline-settings-keys note 455 332 47 20
 command-inline-t1 option 6 390 508 52
 command-inline-t2 option 6 443 508 52
-command-inline-t3 option 6 496 508 52
+command-inline-third option 6 496 508 52
 command-none dialog 544 64 360 124
 command-none-input textbox 586 77 302 22
 command-none-list listbox 544 112 360 76
@@ -31,7 +31,7 @@ command-recent-calendar option 6 898 408 36
 command-recent-profile option 6 964 408 36
 command-recent-profile-keys note 328 972 74 20
 command-recent-t1 option 6 1030 408 52
-command-recent-t3 option 6 1083 408 52
+command-recent-third option 6 1083 408 52
 command-fuzzy dialog 444 622 420 141
 command-fuzzy-input textbox 486 635 362 22
 command-fuzzy-list listbox 444 670 420 93

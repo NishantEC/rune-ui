@@ -1,4 +1,4 @@
-//! T3 Code's motion, sampled frame by frame: what an overlay does in its first 50 ms, 100 ms and when settled, on the real runtime
+//! The overlays' motion, sampled frame by frame: what an overlay does in its first 50 ms, 100 ms and when settled, on the real runtime
 //! with a real press (a commit nothing in the window caused would land at once).
 
 use gallery::{App, apply_scene, set_headless, view};

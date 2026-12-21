@@ -1,5 +1,5 @@
-//! rune-ui registry: icons 0.11.0. A small set of glyphs drawn in `currentColor` so a control recolours them per state. Most are
-//! Lucide's, on its 24 point grid at its own default stroke of 2, as T3 Code draws them (so they show at 16 points with a stroke of about 1.3 points). Replace or extend with
+//! rune-ui registry: icons 0.11.1. A small set of glyphs drawn in `currentColor` so a control recolours them per state. Most are
+//! Lucide's, on its 24 point grid at its own default stroke of 2 (so they show at 16 points with a stroke of about 1.3 points). Replace or extend with
 //! your app's own set. `rune-ui init` copies it.
 //!
 //! Lucide (https://lucide.dev) is ISC licensed. Copyright (c) 2026 Lucide Icons and Contributors; some glyphs derive from Feather

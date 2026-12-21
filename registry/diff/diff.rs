@@ -1,4 +1,4 @@
-//! rune-ui registry: diff 0.13.1 Copied into your app by `rune-ui add diff`; yours to change.
+//! rune-ui registry: diff 0.13.2 Copied into your app by `rune-ui add diff`; yours to change.
 //!
 //! A unified diff, one file at a time, on the slab: a header line (a chevron, the path cut at its start so the file name stays, and
 //! `+n −n` in the success and danger inks) that folds the file open or shut, then its lines in a monospaced face: added lines on the
@@ -17,7 +17,7 @@
 //! not copied). **Foot**: `foot(el)` puts a row under the lines for what belongs to the file (Copy path, Reveal, "Show all", a note
 //! such as "Renamed from old.rs" or "Binary file"); it shows with the open file.
 //!
-//! **Line numbers** (`line_numbers(true)`, T3 Code's gutters): the old and the new number of each line, side by side, in the faint ink,
+//! **Line numbers** (`line_numbers(true)`, gutters): the old and the new number of each line, side by side, in the faint ink,
 //! counted from each hunk header (`@@ -10,7 +10,9 @@`), blank on a removed line's new side and an added line's old side and on a
 //! continuation row; [`line_numbers`] gives them as data. **Colour** (`syntax(true)`, or `language("rust")`): the lines are coloured by
 //! the same highlighter `CodeBlock` uses (`rune_kit::syntax`), the old side and the new side each read as a whole so a string or comment

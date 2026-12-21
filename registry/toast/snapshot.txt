@@ -24,10 +24,10 @@ hit(toast-settle) none 0 556 129 40
 toast-settle button 0 558 129 36
 hit(toast-place) none 137 556 156 40
 toast-place button 137 558 156 36
-hit(toast-stacked) none 301 556 245 40
-toast-stacked button 301 558 245 36
-hit(toast-top) none 553 556 136 40
-toast-top button 553 558 136 36
+hit(toast-stacked) none 301 556 162 40
+toast-stacked button 301 558 162 36
+hit(toast-top) none 471 556 136 40
+toast-top button 471 558 136 36
 editor-mode radiogroup 1000 -184 260 32
 editor-mode-0 button 1000 -184 55 32
 editor-mode-1 button 1059 -184 53 32

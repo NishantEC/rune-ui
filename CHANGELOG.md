@@ -4,6 +4,13 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.14.2 keep `53f6d36a`.
 
+## 0.14.6 (2026-12-22)
+
+- Comments, descriptions and story labels no longer name other products; every sentence states its own reason. Words only: no behaviour
+  changes. Items touched, each a patch bump: collapsible 0.6.1, command 0.12.1 (story ids), dialog 0.13.1, diff 0.13.2, icons 0.11.1,
+  message 0.11.1, popover 0.5.2, popup 0.10.4, prompt_input 0.11.2, sheet 0.12.1, sidebar 0.11.1 (story ids), toast 0.12.1, tooltip 0.6.1.
+  A `NOTICE` records the one licence that applies.
+
 ## 0.14.5 (2026-12-19)
 
 - **Tabs** 0.12.1: `Tabs::bare(true)` draws a Document strip with no fill and no rule under it, for a strip that stands in the window's title
@@ -56,20 +63,19 @@ A design review of 0.14.0: diff colours that read, quieter header marks, wrapped
   success and deleted keeps danger. The Copy path glyph is 14 points (it was the icon button's 16), muted, and a check in the success ink once
   copied. With `wrap`, the rows after the first are set in by the line's own indent plus two characters (`hang_for`, `wrap_hanging`; `wrap_line`
   is `wrap_hanging(.., 0)`), so a continuation does not read as a sibling at the first column.
-- **Icons** 0.11.0: the set is drawn at stroke 2, Lucide's own default and what T3 Code renders (it was 1.75, which at 16 points was about
+- **Icons** 0.11.0: the set is drawn at stroke 2, Lucide's own default (it was 1.75, which at 16 points was about
   a fifth thinner than a 1.5 stroke on a 16 grid had been). An app's own glyphs on the 24 grid should use the same stroke.
 
 ## 0.14.0 (2026-12-19)
 
-Slate and Lucide, and T3 Code's motion and diff features.
+Slate and Lucide, and motion and diff features.
 
 ### Slate and Lucide
 
 - **Theme `slate`** (rune-ui-themes `SLATE`): a nearly colourless, dense tool look. Pure black page in dark, near-white in light, flat
   surfaces split by hairlines, 14 and 12 point type, a base radius of 7 (so the ladder runs close to 4, 6, 8, 12 and 16), round corners,
   density 0.85, flat inks, no grain and no texture, and a teal identity colour for primary, ring and links (tuned to 4.5:1 on its
-  fills and 3:1 as a ring). Its `subtle` surface is the user bubble's tint. Values adapted from T3 Code (MIT, Copyright (c) 2026 T3
-  Tools Inc.). The gradient-material principle tests (`tests/recipes.rs`) skip it; `tests/slate.rs` tests what it promises instead.
+  fills and 3:1 as a ring). Its `subtle` surface is the user bubble's tint. The gradient-material principle tests (`tests/recipes.rs`) skip it; `tests/slate.rs` tests what it promises instead.
 - **Icons** 0.9.0: the set is drawn from Lucide (ISC; licence text in `registry/icons/LICENSE-LUCIDE.txt`) on its 24 point grid at a
   1.75 stroke. The constants keep their names; `RING`, `ARC` and `STOP` stay rune-ui's own. An app that installs the file carries
   Lucide's licence text.
@@ -78,9 +84,9 @@ Slate and Lucide, and T3 Code's motion and diff features.
   of the ink at 12%.
 - **Response** 0.11.0: a code block has a hairline in light (none in dark, as before).
 
-### T3 Code motion
+### Motion
 
-Motion values adapted from T3 Code (MIT, Copyright (c) 2026 T3 Tools Inc.). Every default that changed is named below; an option exists where a default change could surprise.
+Every default that changed is named below; an option exists where a default change could surprise.
 
 - **rune-ui-style**: `Motion` names the design bar's durations and gains `REVEAL_MS` (600), `TURN_MS` (2400), `POP_MS` (150), `EXIT_RATIO` (0.6),
   `QUINT` (the toast curve), `tick_ms()`, `glide_ms()`, `easing()`, `enter(ms)` and `exit(ms)` (timed curves on the one ease-out curve),
@@ -97,13 +103,13 @@ Motion values adapted from T3 Code (MIT, Copyright (c) 2026 T3 Tools Inc.). Ever
 - **Tooltip** 0.6.0: `tooltip::look(t)` opens after 600 ms of rest (was 450) and, for 400 ms after one hides, the next opens at once (was
   300), sits 4 points from its element (Rune's default is 6 below, 4 above) and 5 from the window's edge (was 4), and fades in over 150 ms
   and out over 90 growing from 0.98 (it had no fade). `OPEN_DELAY`, `REOPEN_WINDOW`, `OFFSET` and `MARGIN` name them. New option
-  `tooltip::look_on(t, Side::Top)`: T3 opens above; `look(t)` keeps Rune's default of below, so a place that never named a side does not move.
-- **Toast** 0.12.0: **stacked mode**, off by default (`Toasts::stacked(true)`): T3 Code's stack. The newest toast is in front and each older one
+  `tooltip::look_on(t, Side::Top)` opens above; `look(t)` keeps Rune's default of below, so a place that never named a side does not move.
+- **Toast** 0.12.0: **stacked mode**, off by default (`Toasts::stacked(true)`): the newest toast is in front and each older one
   is a plate behind it, 10% smaller a step and peeking 12 points; the pointer over the stack or focus inside it (when the timers stop too)
   spreads them into a list 12 apart; a toast comes in from its edge over 0.5 s on `Motion::QUINT` and leaves in 0.3; its close button is a
   small round button on the top right corner (`Toast::corner_close`, on its own too). Under Reduce Motion a fade of one `tick`. `Position`
   gains `BottomLeading`, `TopTrailing`, `TopCenter` and `TopLeading` (top stacks list newest first), and `Toasts::edge_gap(points)` /
-  `Toaster::edge_gap` keep room under a top bar (T3's is 52) or over a composer. `ToastHost::expanded()`. Without `stacked` nothing moves
+  `Toaster::edge_gap` keep room under a top bar (52 points, say) or over a composer. `ToastHost::expanded()`. Without `stacked` nothing moves
   from where it was (the flat list's springs, the bottom trailing default). The gallery's host story has Stacked and Top toggles and a scene
   `open-toast-stack`.
 - **Collapsible** 0.6.0: a 200 ms height tween (`Motion::base_ms`, the one ease-out): the content is wiped open from its top and the rows

@@ -310,11 +310,11 @@ impl Motion {
     pub const REVEAL_MS: f32 = 600.0;
     /// The one loop (a working ring's turn, a live label's shimmer), in milliseconds.
     pub const TURN_MS: f32 = 2400.0;
-    /// A popup, menu, popover or tooltip arrives over this long (T3 Code's default 150 ms transition); it leaves in `EXIT_RATIO` of it, 90.
+    /// A popup, menu, popover or tooltip arrives over this long (150 ms); it leaves in `EXIT_RATIO` of it, 90.
     pub const POP_MS: f32 = 150.0;
     /// An exit runs this share of its enter: a dialog that takes 200 ms to arrive leaves in 120 (the `tick`).
     pub const EXIT_RATIO: f32 = 0.6;
-    /// A toast stack's curve, an ease-out-quint, as CSS control points (T3 Code's `cubic-bezier(.22, 1, .36, 1)`).
+    /// A toast stack's curve, an ease-out-quint, as CSS control points (`cubic-bezier(.22, 1, .36, 1)`).
     pub const QUINT: [f32; 4] = [0.22, 1.0, 0.36, 1.0];
 
     /// The design bar's names for the three durations a theme carries: `tick` (a colour or opacity change), `base` (something the

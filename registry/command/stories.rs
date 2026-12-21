@@ -24,7 +24,7 @@ fn items(t: &Theme) -> Vec<CommandItem> {
         CommandItem::new("settings", "Settings", "Settings").icon(&icons::GEAR).shortcut("⌘ ,"),
         CommandItem::new("t1", "Fix the login redirect", "Threads").lead(mark(t, Tone::Info)).subtitle("acme-web · Working").hint("2m").keywords("auth bug"),
         CommandItem::new("t2", "Plan the release notes", "Threads").lead(mark(t, Tone::Warning)).subtitle("example.com · Needs you").hint("1h"),
-        CommandItem::new("t3", "Review ENG-123", "Threads").lead(mark(t, Tone::Success)).subtitle("acme-web · Settled").hint("3d"),
+        CommandItem::new("third", "Review ENG-123", "Threads").lead(mark(t, Tone::Success)).subtitle("acme-web · Settled").hint("3d"),
     ]
 }
 

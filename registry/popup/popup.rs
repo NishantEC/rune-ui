@@ -1,4 +1,4 @@
-//! rune-ui registry: popup 0.10.3 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
+//! rune-ui registry: popup 0.10.4 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
 //! rune-ui on Rune's core behaviour, not rune-kit's list. `rune-ui add` brings it with them.
 //!
 //! * **Placement**: anchored under its trigger with a 4 point gap, sharing the trigger's left edge and at least its width; it is as
@@ -13,7 +13,7 @@
 //! * **Keys**: Up and Down move and wrap, Home and End jump (`El::focus_group` on a listbox or menu), Return and Space choose, a typed
 //!   letter jumps to the next row starting with it, Escape closes (`El::modal`) and Tab closes, focus going back to the trigger
 //!   (`El::focus_return`). A press outside closes it (`rune_kit::scrim`).
-//! * **Motion** (T3 Code's values, in `Motion`): in from 0.98 (`pop_scale`) and transparent, growing from the trigger's side, over 150 ms
+//! * **Motion** (the values are in `Motion`): in from 0.98 (`pop_scale`) and transparent, growing from the trigger's side, over 150 ms
 //!   (`POP_MS`), out in 90 (`EXIT_RATIO`); when the theme says Reduce Motion (`Theme::reduced_motion`) a plain fade of one `tick`.
 
 use std::rc::Rc;

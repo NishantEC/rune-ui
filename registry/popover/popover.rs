@@ -1,10 +1,10 @@
-//! rune-ui registry: popover 0.5.1. Copied into your app by `rune-ui add popover`; yours to change.
+//! rune-ui registry: popover 0.5.2. Copied into your app by `rune-ui add popover`; yours to change.
 //!
 //! A floating panel beside its trigger: the **floating** material, a title, anything inside. Behaviour comes from Rune and rune-kit:
 //! `rune_kit::popover::anchored` places it beside the trigger and keeps it in the window, `rune_kit::scrim` closes it on a press outside,
 //! `El::modal` traps focus and closes it on Escape. The app owns whether it is open. `panel` draws it in place (galleries).
 //!
-//! **Motion** (T3 Code's values, in `Motion`): it fades in and grows from 0.98 (`pop_scale`) out of the trigger's side over 150 ms
+//! **Motion** (the values are in `Motion`): it fades in and grows from 0.98 (`pop_scale`) out of the trigger's side over 150 ms
 //! (`POP_MS`), and leaves in 90; under Reduce Motion a plain fade of one `tick`. rune-kit's own mount appeared at once and only faded out.
 //!
 //! ```ignore

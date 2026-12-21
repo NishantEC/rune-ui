@@ -273,9 +273,9 @@ fn sidebar_rows_lead_with_a_mark_and_read_as_a_list() {
     let r4 = drawn(&rt, "sidebar-t4");
     let icon_x = rt.elements().into_iter().filter(|e| e.role == "icon" && e.rect[0] >= r4[0] && e.rect[0] < r4[0] + r4[2] && e.rect[1] >= r4[1] && e.rect[1] < r4[1] + r4[3]).map(|e| e.rect[0]).next().expect("t4's icon");
     assert!((lead_x - icon_x).abs() < 0.5, "lead {lead_x} on the icon's box {icon_x}");
-    focus(&mut rt, "sidebar-t3");
+    focus(&mut rt, "sidebar-third");
     key(&mut rt, Key::Enter);
-    assert_eq!(rt.state.g.choice("sidebar-task", ""), "t3", "Return opens a row");
+    assert_eq!(rt.state.g.choice("sidebar-task", ""), "third", "Return opens a row");
     key(&mut rt, Key::Down);
     assert_eq!(focused(&rt).as_deref(), Some("sidebar-t4"), "Down moves within the list");
 }

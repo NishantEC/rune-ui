@@ -52,7 +52,7 @@ fn host<S: 'static>(c: &mut Ctx<S>) -> rune::El {
         .child(Toast::<S>::new("toast-stack-1", "Thread settled").description("Fix the login redirect").action("Undo", |_: &mut S| {}).on_close(|_: &mut S| {}).build(t))
         .child(Toast::<S>::new("toast-stack-2", "Archived 3 threads").tone(Tone::Success).action("Undo", |_: &mut S| {}).on_close(|_: &mut S| {}).build(t))
         .child(Toast::<S>::new("toast-stack-3", "Could not reach the server").description("Check the connection and try again.").tone(Tone::Danger).on_close(|_: &mut S| {}).build(t));
-    let stack_on = Button::<S>::new("toast-stacked", if stacked { "Show a flat list" } else { "Show them stacked (T3 Code's)" }).variant(ButtonVariant::Ghost).on_press(move |s: &mut S| acc(s).toggle("toast-stacked")).build(t);
+    let stack_on = Button::<S>::new("toast-stacked", if stacked { "Show a flat list" } else { "Show them stacked" }).variant(ButtonVariant::Ghost).on_press(move |s: &mut S| acc(s).toggle("toast-stacked")).build(t);
     let top_on = Button::<S>::new("toast-top", if top { "Show at the bottom" } else { "Show at the top" }).variant(ButtonVariant::Ghost).on_press(move |s: &mut S| acc(s).toggle("toast-top")).build(t);
     let result = if said.is_empty() { "No action pressed yet".to_owned() } else { format!("Action pressed: {said}") };
     specs(t, vec![
