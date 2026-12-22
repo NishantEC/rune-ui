@@ -2,7 +2,11 @@
 
 The README's release sections (`0.9.0: what the first app needed`, `0.10.0: closing the gaps`, `0.11.0: the window around a
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
-one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.15.1 keep `53f6d36a`.
+one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.15.2 keep `53f6d36a`.
+
+## 0.15.2 (2026-12-23)
+
+- **Popup** 0.11.2: a list is as wide as its longest row, from its least width up to 360 points; it kept its least width and cut the words.
 
 ## 0.15.1 (2026-12-23)
 

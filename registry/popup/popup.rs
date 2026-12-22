@@ -156,6 +156,9 @@ pub enum Entry<S: 'static> {
 /// The list's inner padding: rows sit this far in, at the list radius minus it.
 pub const INSET: f32 = 4.0;
 
+/// The widest a list gets for its rows' words; longer ones are cut.
+const WIDEST: f32 = 360.0;
+
 /// Paints a row: `highlight` pins the highlight (a combobox's keyboard row, a picture); live rows highlight under the pointer and keys.
 pub fn paint_row<S: 'static>(t: &Theme, r: &Row<S>, key: String, highlight: Option<bool>) -> El {
     let radius = Radius::inner(t.radius.lg, INSET);
@@ -168,12 +171,14 @@ pub fn paint_row<S: 'static>(t: &Theme, r: &Row<S>, key: String, highlight: Opti
         None if !r.disabled => e.focus_highlight(wash),
         None => e,
     };
+    // What leads takes the room its words ask for, up to the list's width, and the rest stands at the far end.
+    let mut lead = row().shrink().gap(t.metrics.gap).center_y();
     if let Some(img) = &r.image {
-        e = e.child(row().min_w(t.control.icon).center().a11y_hidden().child((**img).clone()));
+        lead = lead.child(row().min_w(t.control.icon).center().a11y_hidden().child((**img).clone()));
     } else if let Some(i) = r.icon {
-        e = e.child(glyph(i, t.control.icon, if r.disabled || r.danger { ink } else { t.ink_muted() }));
+        lead = lead.child(glyph(i, t.control.icon, if r.disabled || r.danger { ink } else { t.ink_muted() }));
     }
-    let mut words = col().grow(1.0).shrink().min_w(0.0).gap(1.0).child(text(r.label.clone()).font(t.ty.base).color(ink).truncate().a11y_hidden());
+    let mut words = col().shrink().gap(1.0).child(text(r.label.clone()).font(t.ty.base).color(ink).truncate().a11y_hidden());
     if let Some(d) = &r.description {
         words = words.child(text(d.clone()).font(t.ty.sm).color(t.ink_faint()).truncate().a11y_hidden());
         e = e.py(t.space.at(1.5)).description(d.clone());
@@ -181,20 +186,25 @@ pub fn paint_row<S: 'static>(t: &Theme, r: &Row<S>, key: String, highlight: Opti
     if let Some(h) = r.hint.as_ref().filter(|_| r.description.is_none()) {
         e = e.description(h.clone()).help(h.clone());
     }
-    e = e.child(words);
+    let mut end = Vec::new();
     if let Some(w) = &r.trailing {
-        e = e.child(text(w.clone()).font(t.ty.sm).color(t.ink_faint()).a11y_hidden());
+        end.push(text(w.clone()).font(t.ty.sm).color(t.ink_faint()).a11y_hidden());
     }
     if let Some(k) = &r.shortcut {
-        e = e.child(text(k.clone()).font(weight(t.keycap, t.ty.regular)).color(t.ink_faint()).a11y_hidden()).shortcut_hint(k.clone());
+        end.push(text(k.clone()).font(weight(t.keycap, t.ty.regular)).color(t.ink_faint()).a11y_hidden());
+        e = e.shortcut_hint(k.clone());
     }
     match r.checked {
-        Some(true) => e = e.child(glyph(&icons::CHECK, t.control.icon, ink)),
-        Some(false) => e = e.child(el().size(t.control.icon, t.control.icon)),
+        Some(true) => end.push(glyph(&icons::CHECK, t.control.icon, ink)),
+        Some(false) => end.push(el().size(t.control.icon, t.control.icon)),
         None => {}
     }
     if r.rows.is_some() {
-        e = e.child(glyph(&icons::CHEVRON_RIGHT, t.control.icon, t.ink_faint()));
+        end.push(glyph(&icons::CHEVRON_RIGHT, t.control.icon, t.ink_faint()));
+    }
+    e = e.justify_between().child(lead.child(words));
+    if !end.is_empty() {
+        e = e.child(row().gap(t.metrics.gap).center_y().children(end));
     }
     if r.disabled {
         e = e.disabled(true);
@@ -300,7 +310,7 @@ impl<S: 'static> Popup<S> {
         };
         let keys = close.clone();
         // `shrink` also zeroes the least width, so the trigger's width goes after it.
-        let surface = col().key(format!("{}-content", self.key)).label(self.name.clone()).shrink().min_h(0.0).min_w(self.min_w).max_w(self.min_w.max(360.0)).padding(INSET).radius(t.radius.lg).round_as(t);
+        let surface = col().key(format!("{}-content", self.key)).label(self.name.clone()).shrink().min_h(0.0).min_w(self.min_w).max_w(self.min_w.max(WIDEST)).padding(INSET).radius(t.radius.lg).round_as(t);
         // A press on what is not a choice (a separator, a disabled row, the edge) does nothing: it is not outside. It lies under the rows,
         // since a surface with a press of its own would be one button to assistive technology.
         let ground = el().key("ground").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).a11y_hidden().cursor(rune::Cursor::Default).on_press(|_: &mut S| {});
@@ -364,8 +374,9 @@ fn beside_list<S: 'static>(t: &Theme, row: &str, name: String, rows: Vec<Entry<S
         tx.focus(back.clone(), true);
         true
     });
-    // Its first row is level with the row it came from.
-    let holder = holder.anchored_fit(row, Side::Right, Align::Start, INSET + 2.0).offset(0.0, -INSET);
+    // Its first row is level with the row it came from. It may be wider than the list it opens from: what is laid out in a surface has that
+    // surface's width to fill, and the margin adds to it what the widest list needs.
+    let holder = holder.anchored_fit(row, Side::Right, Align::Start, INSET + 2.0).offset(0.0, -INSET).mr(-WIDEST);
     t.presence(holder, Transition::scale_anchor(t.motion.pop_scale, Vec2 { x: 0.0, y: 0.0 }), Motion::POP_MS)
 }
 

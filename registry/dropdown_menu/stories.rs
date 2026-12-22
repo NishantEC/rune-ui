@@ -84,7 +84,7 @@ fn all<S: 'static>(c: &mut Ctx<S>) -> rune::El {
         .item(row("new", "New thread"))
         .item(row("move", "Move to").rows(vec![Entry::Row(row("home", "Home")), Entry::Row(row("acme", "Acme").on_select(move |s: &mut S| acc(s).choose("dropdown-moved", "acme")))]))
         .item(row("copy", "Copy path").on_select_tx(|_: &mut S, tx| tx.copy("/Users/example/acme-api")))
-        .item(row("old", "Archived").rows(vec![Entry::Row(row("login", "Fix the login form"))]))
+        .item(row("old", "Archived").rows(vec![Entry::Row(row("login", "Fix the login form on the sign-up page"))]))
         .build(t, c.layer);
     specs(t, vec![spec(t, "Rows that open a list beside them", deep), spec(t, "Trigger (press it: the menu floats over the page)", menu), spec(t, "Rows that lead with a picture or an element", people)])
 }
