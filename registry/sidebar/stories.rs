@@ -8,7 +8,7 @@ use super::super::portrait::{Activity, Portrait};
 use super::super::sidebar::{Selected, Sidebar, SidebarItem};
 
 pub fn item<S: 'static>() -> StoryItem<S> {
-    StoryItem::new("sidebar", "Sidebar", "structure").story("An app's side column", all::<S>).story("Threads: parts in the second line, unread, a swapping end, nested", parts::<S>)
+    StoryItem::new("sidebar", "Sidebar", "structure").story("An app's side column", all::<S>).story("Threads: parts in the second line, unread, a swapping end, nested", parts::<S>).story("Dense, beside a roomy page", dense::<S>)
 }
 
 fn all<S: 'static>(c: &mut Ctx<S>) -> rune::El {
@@ -89,4 +89,19 @@ fn parts<S: 'static>(c: &mut Ctx<S>) -> rune::El {
         ])
         .build(t);
     specs(t, vec![spec(t, "Unread is bold; the state word has its own ink; the age gives way to a menu button under the pointer or focus (the third row is pinned to it); the last row is nested", rune::col().h(340.0).child(bar))])
+}
+
+/// The same column at its own tight size, whatever the window's density.
+fn dense<S: 'static>(c: &mut Ctx<S>) -> rune::El {
+    let (t, g, acc) = (c.t, c.g, c.access);
+    let at = g.choice("sidebar-dense", "app");
+    let item = |k: &'static str, label: &str| {
+        let key = k.to_owned();
+        SidebarItem::<S>::new(format!("sidebar-dense-{k}"), label.to_owned()).selected(at == k).on_press(move |s: &mut S| acc(s).choose("sidebar-dense", &key))
+    };
+    let bar = Sidebar::<S>::new("sidebar-dense").dense(true)
+        .group(None, vec![item("new", "New thread").icon(&icons::PLUS), item("search", "Search").icon(&icons::SEARCH)])
+        .group(Some("Projects"), vec![item("app", "placeholder-app").icon(&icons::FOLDER), item("docs", "placeholder-docs").icon(&icons::FOLDER).count(12)])
+        .build(t);
+    specs(t, vec![spec(t, ".dense(true): rows of 32, 2 apart, whatever the window's density", rune::col().h(240.0).child(bar))])
 }

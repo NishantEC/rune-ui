@@ -78,6 +78,7 @@ fn all<S: 'static>(c: &mut Ctx<S>) -> rune::El {
     let row = |k: &str, w: &str| DropdownMenuItem::<S>::new(w.to_owned()).key(format!("dropdown-deep-{k}"));
     let deep = DropdownMenu::<S>::new("dropdown-deep")
         .trigger(deep_trigger.build(t))
+        .dense(true)
         .open(g.is_open("dropdown-deep"))
         .on_close(move |s: &mut S| acc(s).close("dropdown-deep"))
         .beside(Some(g.choice("dropdown-deep", "")).filter(|k| !k.is_empty()), move |s: &mut S, to| acc(s).choose("dropdown-deep", to.as_deref().unwrap_or("")))
@@ -86,5 +87,5 @@ fn all<S: 'static>(c: &mut Ctx<S>) -> rune::El {
         .item(row("copy", "Copy path").on_select_tx(|_: &mut S, tx| tx.copy("/Users/example/acme-api")))
         .item(row("old", "Archived").rows(vec![Entry::Row(row("login", "Fix the login form on the sign-up page"))]))
         .build(t, c.layer);
-    specs(t, vec![spec(t, "Rows that open a list beside them", deep), spec(t, "Trigger (press it: the menu floats over the page)", menu), spec(t, "Rows that lead with a picture or an element", people)])
+    specs(t, vec![spec(t, "Rows that open a list beside them; .dense(true), for a menu over a sidebar", deep), spec(t, "Trigger (press it: the menu floats over the page)", menu), spec(t, "Rows that lead with a picture or an element", people)])
 }

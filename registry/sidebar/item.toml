@@ -2,7 +2,7 @@
 schema = 1
 name = "sidebar"
 title = "Sidebar"
-version = "0.11.1"
+version = "0.12.0"
 type = "component"
 group = "structure"
 description = "An app's side column: header, labelled groups of rows with icons (or status marks) and counts, two-line rows with a second line of your own parts, unread titles, a trailing slot that swaps under the pointer and nested rows; lists for assistive technology, footer."
@@ -20,11 +20,11 @@ stories = ["portrait"]
 [[files]]
 path = "sidebar.rs"
 target = "src/ui/sidebar.rs"
-sha256 = "b0fb84ca1b0c23a4f296f514375605a242cbc584bae0e30d474c7c6246b6f764"
+sha256 = "2e700443d33009fc717d7aac7053565365e1fe8366ce9fd72b05fcda54300105"
 
 # Copied only once the gallery block is installed.
 [[files]]
 path = "stories.rs"
 target = "src/ui/stories/sidebar.rs"
 role = "story"
-sha256 = "d8fb09af3f86d1dc76f5fbadb34e2d5a8f6f5dd757b71c8207dea9ad5bd9dafc"
+sha256 = "85c1c72fe3bf436dc666e13231d2b1e1a107eaa2cea5aead0c4acfce432e9a6c"

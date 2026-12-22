@@ -92,6 +92,9 @@ rounded to whole points. The 40 point hit area never shrinks.
 | Between groups | 40 | 56 |
 | Type: control words, hints, small, reading | 13/18, 12/16, 11/15, 14/21 | 14/20, 13/18, 12/16, 15/22 |
 
+A dense part of a window (a sidebar, the menus over it) can be tighter than the page beside it: `dense(true)` on DropdownMenu, ContextMenu
+and Sidebar, or `Theme::dense()` for rows of your own. Menu rows are 26 points and a sidebar's 32, with words one step down the ramp.
+
 rune-kit's select and combobox option rows are a fixed 28 points (rune-kit has no knob for them); its standard menu rows follow the
 density's row height through the line height `to_kit()` gives them.
 

@@ -138,6 +138,7 @@ fn a_row_opens_a_list_beside_it_for_the_pointer_and_for_the_keys() {
     assert!(m[0] >= row[0] + row[2] && m[0] < row[0] + row[2] + 12.0, "beside the row: {m:?} vs {row:?}");
     let first = drawn(&rt, "dropdown-deep-home").unwrap();
     assert!((first[1] - row[1]).abs() < 1.0, "its first row is level with it: {first:?} vs {row:?}");
+    assert_eq!((row[3], first[3]), (26.0, 26.0), "a dense menu's rows, and those of the lists beside them");
     let (cx, cy) = rt.find("dropdown-deep-copy").unwrap();
     rt.pointer_move(cx, cy);
     rt.frame(1.0 / 60.0);

@@ -26,6 +26,7 @@ pub struct DropdownMenu<S: 'static> {
     open: bool,
     min_w: f32,
     max_h: Option<f32>,
+    dense: bool,
     close: Option<Press<S>>,
     beside: Option<(Option<String>, SetBeside<S>)>,
 }
@@ -33,7 +34,7 @@ pub struct DropdownMenu<S: 'static> {
 impl<S: 'static> DropdownMenu<S> {
     /// Rows are keyed `<key>-item<N>` unless they bring their own key.
     pub fn new(key: impl Into<String>) -> DropdownMenu<S> {
-        DropdownMenu { key: key.into(), trigger: None, entries: Vec::new(), open: false, min_w: 200.0, max_h: None, close: None, beside: None }
+        DropdownMenu { key: key.into(), trigger: None, entries: Vec::new(), open: false, min_w: 200.0, max_h: None, dense: false, close: None, beside: None }
     }
 
     pub fn trigger(mut self, t: El) -> Self {
@@ -82,6 +83,12 @@ impl<S: 'static> DropdownMenu<S> {
         self
     }
 
+    /// Rows of 26 points and words one step down, whatever the window's density: for a menu over a dense part of a window, a sidebar.
+    pub fn dense(mut self, on: bool) -> Self {
+        self.dense = on;
+        self
+    }
+
     /// Items open lists of their own (`Row::rows`): the key of the one that is open, and what keeps another (`popup::Popup::beside`).
     pub fn beside(mut self, open: Option<String>, set: impl Fn(&mut S, Option<String>) + 'static) -> Self {
         self.beside = Some((open, std::rc::Rc::new(set)));
@@ -103,6 +110,7 @@ impl<S: 'static> DropdownMenu<S> {
             let mut popup = Popup::<S>::new(self.key.clone(), "menu", "Menu");
             popup.min_w = self.min_w;
             popup.max_h = self.max_h;
+            popup.dense = self.dense;
             popup.beside = self.beside;
             popup.entries = self.entries;
             let surface = popup.surface(t, close.clone());

@@ -1,4 +1,4 @@
-item-sidebar group 0 0 940 1342
+item-sidebar group 0 0 940 1648
 sidebar navigation 0 64 240 400
 sidebar-home link 8 132 224 36
 sidebar-inbox link 8 169 224 36
@@ -32,6 +32,11 @@ sidebar-th3 option 8 1117 224 52
 sidebar-th3-menu button 200 1131 24 24
 sidebar-th4 option 8 1170 224 52
 sidebar-th4-menu button 200 1184 24 24
+sidebar-dense navigation 0 1384 240 240
+sidebar-dense-new link 8 1392 224 32
+sidebar-dense-search link 8 1426 224 32
+sidebar-dense-app link 8 1492 224 32
+sidebar-dense-docs link 8 1526 224 32
 editor-mode radiogroup 1000 -184 260 32
 editor-mode-0 button 1000 -184 55 32
 editor-mode-1 button 1059 -184 53 32

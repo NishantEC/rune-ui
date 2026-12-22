@@ -2,7 +2,17 @@
 
 The README's release sections (`0.9.0: what the first app needed`, `0.10.0: closing the gaps`, `0.11.0: the window around a
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
-one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.15.2 keep `53f6d36a`.
+one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.16.0 keep `53f6d36a`.
+
+## 0.16.0 (2026-12-23)
+
+One size for the dense part of a window, a sidebar and the menus over it, beside a page that stays roomy.
+
+- **Style**: `Metrics::DENSE` (compact, with rows of 26 points) and `Theme::dense()`, the same look with it and with words one step down the
+  ramp, whatever the window's own density.
+- **Popup** 0.12.0, **DropdownMenu** 0.12.0, **ContextMenu** 0.8.0: `dense(true)` (a field on `Popup`) draws the list with it, and the lists
+  beside its rows. A `Popup` struct literal gains `dense: false`.
+- **Sidebar** 0.12.0: `dense(true)`: every row 32 points high and 2 apart, groups 8 apart, words one step down.
 
 ## 0.15.2 (2026-12-23)
 

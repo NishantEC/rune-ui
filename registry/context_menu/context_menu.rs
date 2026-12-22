@@ -22,6 +22,7 @@ pub struct ContextMenu<S: 'static> {
     point: Option<PointerPress>,
     entries: Vec<Entry<S>>,
     max_h: Option<f32>,
+    dense: bool,
     close: Option<Press<S>>,
     beside: Option<(Option<String>, SetBeside<S>)>,
 }
@@ -29,7 +30,7 @@ pub struct ContextMenu<S: 'static> {
 impl<S: 'static> ContextMenu<S> {
     /// A context menu over `area`, open at `point` (closed while it is none).
     pub fn new(key: impl Into<String>, area: El, point: Option<PointerPress>) -> ContextMenu<S> {
-        ContextMenu { key: key.into(), area, point, entries: Vec::new(), max_h: None, close: None, beside: None }
+        ContextMenu { key: key.into(), area, point, entries: Vec::new(), max_h: None, dense: false, close: None, beside: None }
     }
 
     pub fn item(mut self, i: ContextMenuItem<S>) -> Self {
@@ -60,6 +61,12 @@ impl<S: 'static> ContextMenu<S> {
         self
     }
 
+    /// Rows of 26 points and words one step down, whatever the window's density: for a menu over a dense part of a window, a sidebar.
+    pub fn dense(mut self, on: bool) -> Self {
+        self.dense = on;
+        self
+    }
+
     /// Items open lists of their own (`Row::rows`): the key of the one that is open, and what keeps another (`popup::Popup::beside`).
     pub fn beside(mut self, open: Option<String>, set: impl Fn(&mut S, Option<String>) + 'static) -> Self {
         self.beside = Some((open, std::rc::Rc::new(set)));
@@ -81,6 +88,7 @@ impl<S: 'static> ContextMenu<S> {
             let mut popup = Popup::<S>::new(self.key.clone(), "menu", "Context menu");
             popup.min_w = 200.0;
             popup.max_h = self.max_h;
+            popup.dense = self.dense;
             popup.beside = self.beside;
             popup.entries = self.entries;
             let surface = popup.surface(t, close.clone());

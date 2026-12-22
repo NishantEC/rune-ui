@@ -223,13 +223,15 @@ pub struct Popup<S: 'static> {
     /// A cap you chose. `None` (the default): as tall as its rows, limited only by the room the window leaves on the side it opens
     /// (`El::anchored_fit` flips it to the side with more room and scrolls inside past that).
     pub max_h: Option<f32>,
+    /// Rows of 26 points and words one step down, whatever the window's density (`Theme::dense`): for a list over a dense part of a window.
+    pub dense: bool,
     /// The key of the row whose list is open beside it, and what keeps that ([`Popup::beside`]).
     pub beside: Option<(Option<String>, SetBeside<S>)>,
 }
 
 impl<S: 'static> Popup<S> {
     pub fn new(key: impl Into<String>, role: &'static str, name: impl Into<String>) -> Popup<S> {
-        Popup { key: key.into(), role, name: name.into(), entries: Vec::new(), min_w: 160.0, max_h: None, beside: None }
+        Popup { key: key.into(), role, name: name.into(), entries: Vec::new(), min_w: 160.0, max_h: None, dense: false, beside: None }
     }
 
     /// Rows here open lists of their own ([`Row::rows`]): `open` is the key of the row whose list shows, and `set` keeps another (none:
@@ -241,6 +243,9 @@ impl<S: 'static> Popup<S> {
 
     /// The surface alone (`close` runs after a row is chosen and on Tab).
     pub fn surface(self, t: &Theme, close: Press<S>) -> El {
+        let dense = self.dense.then(|| t.dense());
+        // The lists beside its rows are drawn with it too.
+        let t = dense.as_ref().unwrap_or(t);
         let option = self.role == "listbox";
         let mut rows = col().key("rows").w_full().gap(1.0);
         let mut targets: Vec<(String, String)> = Vec::new();

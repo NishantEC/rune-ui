@@ -166,6 +166,9 @@ impl Metrics {
     /// Roomy: controls breathe, rows are tall, groups stand apart.
     pub const COMFORTABLE: Metrics = Metrics { pad_sm: 12.0, pad_md: 16.0, pad_lg: 20.0, gap: 8.0, label_gap: 8.0, stack: 20.0, row: 36.0, line: 64.0, line_py: 14.0, inset: 20.0, table_row: 48.0, table_head: 40.0, panel: 24.0, section: 56.0 };
 
+    /// For lists that stand close together in a dense part of a window (a menu over a sidebar's rows): compact, with rows of 26.
+    pub const DENSE: Metrics = Metrics { row: 26.0, ..Metrics::COMPACT };
+
     pub fn from_density(density: f32) -> Metrics {
         let k = comfort(density);
         let (a, b) = (Metrics::COMPACT, Metrics::COMFORTABLE);

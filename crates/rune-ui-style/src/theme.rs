@@ -174,6 +174,16 @@ impl Theme {
         self
     }
 
+    /// The same look for a dense part of a window, whatever the window's own density: [`Metrics::DENSE`], and words one step down the
+    /// ramp (`ty.base` is `ty.sm`, `ty.sm` is `ty.xs`). A menu's `dense(true)` and a sidebar's draw with it.
+    pub fn dense(&self) -> Theme {
+        let mut d = self.clone();
+        d.metrics = Metrics::DENSE;
+        (d.ty.base, d.ty.sm) = (self.ty.sm, self.ty.xs);
+        d.kit = d.build_kit();
+        d
+    }
+
     /// Gives `el` how it arrives and leaves: `form` (what it looks like absent) on a timed `ms` enter, and a quicker exit
     /// (`Motion::EXIT_RATIO`), on the one ease-out curve. Under Reduce Motion the form becomes a plain fade of one `tick`, whatever
     /// `form` was: no scale, no slide.

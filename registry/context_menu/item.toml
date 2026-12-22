@@ -2,7 +2,7 @@
 schema = 1
 name = "context_menu"
 title = "ContextMenu"
-version = "0.7.0"
+version = "0.8.0"
 type = "component"
 group = "overlays"
 description = "A menu at the pointer on a right-click: rune-kit's context menu in our look."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "context_menu.rs"
 target = "src/ui/context_menu.rs"
-sha256 = "556dd5b5c79acb87aeccf79c1bd214e7e6e150d999de77a075c24f2df764d1bc"
+sha256 = "c2e35678ae10315778c166171b34493573882fd5c2a6f633c210b601800c1c70"
 
 # Copied only once the gallery block is installed.
 [[files]]

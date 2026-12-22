@@ -16,7 +16,8 @@
 //! the words assistive technology should read to `description`). `unread(true)` sets the title in the first ink at semibold. The
 //! trailing slot can swap under the pointer (`trail_swap(width, rest, hover)`: an age gives way to a menu button while the pointer
 //! or focus is on the row; `rest` is hidden from assistive technology, `hover` keeps its own role and Tab stop). `indent(n)` sets a
-//! nested row in by `n` steps of 16 points. Heights follow the theme's density: a line is `metrics.row`, two lines 16 more.
+//! nested row in by `n` steps of 16 points. Heights follow the theme's density: a line is `metrics.row`, two lines 16 more;
+//! `Sidebar::dense(true)` sets them itself (32 points).
 //!
 //! ```ignore
 //! SidebarItem::new("t1", "Fix the login test").image(portrait).subtitle("Working · 2 min").count(3).trail(pill)
@@ -262,21 +263,32 @@ impl<S: 'static> SidebarItem<S> {
 /// A group: its quiet label, its list name (a `listbox` when set), its rows.
 type Group<S> = (Option<String>, Option<String>, Vec<SidebarItem<S>>);
 
+/// A dense sidebar's row: a little taller than its menus' (`Metrics::DENSE`), since its rows are read all day and pressed most.
+const DENSE_ROW: f32 = 32.0;
+
 pub struct Sidebar<S: 'static> {
     key: String,
     width: f32,
     header: Option<El>,
     groups: Vec<Group<S>>,
     footer: Option<El>,
+    dense: bool,
 }
 
 impl<S: 'static> Sidebar<S> {
     pub fn new(key: impl Into<String>) -> Sidebar<S> {
-        Sidebar { key: key.into(), width: 240.0, header: None, groups: Vec::new(), footer: None }
+        Sidebar { key: key.into(), width: 240.0, header: None, groups: Vec::new(), footer: None, dense: false }
     }
 
     pub fn width(mut self, w: f32) -> Self {
         self.width = w;
+        self
+    }
+
+    /// Every row 32 points high and 2 apart, groups 8 apart, words one step down, whatever the window's density: beside a roomy page.
+    /// Give the menus over it `dense(true)` as well.
+    pub fn dense(mut self, on: bool) -> Self {
+        self.dense = on;
         self
     }
 
@@ -304,12 +316,19 @@ impl<S: 'static> Sidebar<S> {
     }
 
     pub fn build(self, t: &Theme) -> El {
-        let mut c = paint(col().key(self.key.clone()).role("navigation").label("Sidebar").w(self.width).h_full().padding(t.space.at(2.0)).gap(t.space.at(4.0)), &t.mat.slab.base);
+        let dense = self.dense.then(|| {
+            let mut d = t.dense();
+            d.metrics.row = DENSE_ROW;
+            d
+        });
+        let t = dense.as_ref().unwrap_or(t);
+        let (between, apart) = if self.dense { (2.0, t.space.at(2.0)) } else { (1.0, t.space.at(4.0)) };
+        let mut c = paint(col().key(self.key.clone()).role("navigation").label("Sidebar").w(self.width).h_full().padding(t.space.at(2.0)).gap(apart), &t.mat.slab.base);
         if let Some(h) = self.header {
             c = c.child(row().w_full().px(t.space.at(2.0)).h(t.control.lg).center_y().child(h));
         }
         for (gi, (label, list, items)) in self.groups.into_iter().enumerate() {
-            let mut g = col().w_full().gap(1.0);
+            let mut g = col().w_full().gap(between);
             if let Some(l) = label {
                 g = g.child(row().h(24.0).px(t.space.at(2.0)).center_y().child(text(l).font(weight(t.ty.xs, t.ty.medium)).color(t.ink_faint())));
             }
@@ -317,7 +336,7 @@ impl<S: 'static> Sidebar<S> {
                 Some(name) => {
                     let n = items.len();
                     let rows = items.into_iter().enumerate().map(|(i, it)| (if it.list.is_some() { it } else { it.list_row(i + 1, n) }).build(t));
-                    g = g.child(col().key(format!("{}-list-{gi}", self.key)).w_full().gap(1.0).role("listbox").label(name).focus_group().children(rows));
+                    g = g.child(col().key(format!("{}-list-{gi}", self.key)).w_full().gap(between).role("listbox").label(name).focus_group().children(rows));
                 }
                 None => {
                     for i in items {

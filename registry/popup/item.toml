@@ -2,7 +2,7 @@
 schema = 1
 name = "popup"
 title = "Popup"
-version = "0.11.2"
+version = "0.12.0"
 type = "base"
 group = "base"
 description = "The floating list Select, DropdownMenu, ContextMenu and Combobox open: anchored at the trigger's left edge and width, rows with a highlight that follows pointer and keys, typeahead, Escape and Tab to close; a row can open a list beside it."
@@ -18,4 +18,4 @@ cargo = ["rune", "rune-ui-style", "rune-kit"]
 [[files]]
 path = "popup.rs"
 target = "src/ui/popup.rs"
-sha256 = "e665ce6e8428787b88245ae8d8f2f55ac17f585edea345441a3da2f27d2fca55"
+sha256 = "969afbfd9485c6808ca839e072d7af7c6e9e573145d50f02f308976d6eedf48f"
