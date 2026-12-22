@@ -1,4 +1,4 @@
-//! rune-ui registry: context_menu 0.6.1. Copied into your app by `rune-ui add context_menu`; yours to change. Needs: popup.
+//! rune-ui registry: context_menu 0.7.0. Copied into your app by `rune-ui add context_menu`; yours to change. Needs: popup.
 //!
 //! A menu where the pointer pressed with the secondary button: rune-ui's popup with role `menu`, opening at that point, flipping to stay
 //! in the window, closing on Escape, Tab, a press outside or a choice, focus going back to the area. Store the point from
@@ -11,7 +11,7 @@
 use rune::{El, PointerPress, Side, row};
 
 use super::base::{Press, Theme, press};
-use super::popup::{Entry, Popup, Row, Mount, mount, point_anchor};
+use super::popup::{Entry, Popup, Row, Mount, SetBeside, mount, point_anchor};
 
 /// A menu row (see `popup::Row`).
 pub type ContextMenuItem<S> = Row<S>;
@@ -23,12 +23,13 @@ pub struct ContextMenu<S: 'static> {
     entries: Vec<Entry<S>>,
     max_h: Option<f32>,
     close: Option<Press<S>>,
+    beside: Option<(Option<String>, SetBeside<S>)>,
 }
 
 impl<S: 'static> ContextMenu<S> {
     /// A context menu over `area`, open at `point` (closed while it is none).
     pub fn new(key: impl Into<String>, area: El, point: Option<PointerPress>) -> ContextMenu<S> {
-        ContextMenu { key: key.into(), area, point, entries: Vec::new(), max_h: None, close: None }
+        ContextMenu { key: key.into(), area, point, entries: Vec::new(), max_h: None, close: None, beside: None }
     }
 
     pub fn item(mut self, i: ContextMenuItem<S>) -> Self {
@@ -59,6 +60,12 @@ impl<S: 'static> ContextMenu<S> {
         self
     }
 
+    /// Items open lists of their own (`Row::rows`): the key of the one that is open, and what keeps another (`popup::Popup::beside`).
+    pub fn beside(mut self, open: Option<String>, set: impl Fn(&mut S, Option<String>) + 'static) -> Self {
+        self.beside = Some((open, std::rc::Rc::new(set)));
+        self
+    }
+
     pub fn on_close(mut self, f: impl Fn(&mut S) + 'static) -> Self {
         self.close = Some(press(f));
         self
@@ -74,6 +81,7 @@ impl<S: 'static> ContextMenu<S> {
             let mut popup = Popup::<S>::new(self.key.clone(), "menu", "Context menu");
             popup.min_w = 200.0;
             popup.max_h = self.max_h;
+            popup.beside = self.beside;
             popup.entries = self.entries;
             let surface = popup.surface(t, close.clone());
             mount(t, layer, surface, Mount { key: &self.key, anchor: &anchor, side: Side::Bottom, return_to: &area_key }, close);

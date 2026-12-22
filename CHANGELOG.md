@@ -2,7 +2,15 @@
 
 The README's release sections (`0.9.0: what the first app needed`, `0.10.0: closing the gaps`, `0.11.0: the window around a
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
-one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.14.2 keep `53f6d36a`.
+one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.15.0 keep `53f6d36a`.
+
+## 0.15.0 (2026-12-23)
+
+- **Popup** 0.11.0: a row can open a list beside it. `Row::rows(entries)` with `Popup::beside(open, set)`; you keep the key of the row whose
+  list is open. Resting on the row for 160 ms, a press, Right, Return or Space opens it; Left or Escape goes back. One level deep.
+  `Row::on_select_tx` chooses with the window's transaction (the clipboard, a file in the file manager). A `Row` struct literal gains
+  `press_tx: None, rows: None`, a `Popup` one `beside: None`.
+- **DropdownMenu** 0.11.0 and **ContextMenu** 0.7.0: `beside(open, set)` for the same.
 
 ## 0.14.6 (2026-12-22)
 

@@ -1,9 +1,9 @@
-//! rune-ui registry: dropdown_menu 0.10.1 Copied into your app by `rune-ui add dropdown_menu`; yours to change. Needs: popup.
+//! rune-ui registry: dropdown_menu 0.11.0 Copied into your app by `rune-ui add dropdown_menu`; yours to change. Needs: popup.
 //!
 //! A menu under its trigger: rune-ui's popup with role `menu`. It shares the trigger's left edge with a 4 point gap, is as tall as its rows, flips above when
 //! the window has more room there, scrolls inside only past the room the window leaves, and stays in the window; rows highlight under the pointer and the keys; groups have quiet labels and separators;
 //! shortcuts sit right; checkable rows show a check; destructive rows are tinted; disabled rows are faint and skipped. Keys: Up/Down
-//! (wrapping), Home/End, a typed letter, Return or Space, Escape or Tab to close with focus back on the trigger.
+//! (wrapping), Home/End, a typed letter, Return or Space, Escape or Tab to close with focus back on the trigger. An item can open a list beside it (`beside`).
 //!
 //! ```ignore
 //! DropdownMenu::new("account").trigger(button).open(s.open == Some("account")).on_close(|s: &mut App| s.open = None)
@@ -14,7 +14,7 @@
 use rune::{El, Side, row};
 
 use super::base::{Press, Theme, press};
-use super::popup::{Entry, Popup, Row, Mount, mount};
+use super::popup::{Entry, Popup, Row, Mount, SetBeside, mount};
 
 /// A menu row (see `popup::Row`): `new(label)`, `.icon`, `.shortcut`, `.checked`, `.disabled`, `.danger`, `.on_select`.
 pub type DropdownMenuItem<S> = Row<S>;
@@ -27,12 +27,13 @@ pub struct DropdownMenu<S: 'static> {
     min_w: f32,
     max_h: Option<f32>,
     close: Option<Press<S>>,
+    beside: Option<(Option<String>, SetBeside<S>)>,
 }
 
 impl<S: 'static> DropdownMenu<S> {
     /// Rows are keyed `<key>-item<N>` unless they bring their own key.
     pub fn new(key: impl Into<String>) -> DropdownMenu<S> {
-        DropdownMenu { key: key.into(), trigger: None, entries: Vec::new(), open: false, min_w: 200.0, max_h: None, close: None }
+        DropdownMenu { key: key.into(), trigger: None, entries: Vec::new(), open: false, min_w: 200.0, max_h: None, close: None, beside: None }
     }
 
     pub fn trigger(mut self, t: El) -> Self {
@@ -81,6 +82,12 @@ impl<S: 'static> DropdownMenu<S> {
         self
     }
 
+    /// Items open lists of their own (`Row::rows`): the key of the one that is open, and what keeps another (`popup::Popup::beside`).
+    pub fn beside(mut self, open: Option<String>, set: impl Fn(&mut S, Option<String>) + 'static) -> Self {
+        self.beside = Some((open, std::rc::Rc::new(set)));
+        self
+    }
+
     /// Escape, Tab, a press outside, or any row chosen.
     pub fn on_close(mut self, f: impl Fn(&mut S) + 'static) -> Self {
         self.close = Some(press(f));
@@ -96,6 +103,7 @@ impl<S: 'static> DropdownMenu<S> {
             let mut popup = Popup::<S>::new(self.key.clone(), "menu", "Menu");
             popup.min_w = self.min_w;
             popup.max_h = self.max_h;
+            popup.beside = self.beside;
             popup.entries = self.entries;
             let surface = popup.surface(t, close.clone());
             mount(t, layer, surface, Mount { key: &self.key, anchor: &anchor, side: Side::Bottom, return_to: &anchor }, close);

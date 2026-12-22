@@ -1,4 +1,4 @@
-//! rune-ui registry: popup 0.10.4 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
+//! rune-ui registry: popup 0.11.0 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
 //! rune-ui on Rune's core behaviour, not rune-kit's list. `rune-ui add` brings it with them.
 //!
 //! * **Placement**: anchored under its trigger with a 4 point gap, sharing the trigger's left edge and at least its width; it is as
@@ -13,6 +13,9 @@
 //! * **Keys**: Up and Down move and wrap, Home and End jump (`El::focus_group` on a listbox or menu), Return and Space choose, a typed
 //!   letter jumps to the next row starting with it, Escape closes (`El::modal`) and Tab closes, focus going back to the trigger
 //!   (`El::focus_return`). A press outside closes it (`rune_kit::scrim`).
+//! * **A list beside a row** (`Row::rows` with `Popup::beside`): the row ends in a chevron. Resting on it, a press, Right, Return or
+//!   Space opens its rows at its side (the other side when there is no room), one at a time and one level deep; Left or Escape goes
+//!   back to the row and leaves the list open. The way there may cross other rows: they close it only when the pointer rests on them.
 //! * **Motion** (the values are in `Motion`): in from 0.98 (`pop_scale`) and transparent, growing from the trigger's side, over 150 ms
 //!   (`POP_MS`), out in 90 (`EXIT_RATIO`); when the theme says Reduce Motion (`Theme::reduced_motion`) a plain fade of one `tick`.
 
@@ -23,6 +26,14 @@ use rune_ui_style::{Motion, Radius, weight};
 
 use super::base::{Press, Shape, Theme, glyph, paint, press};
 use super::icons;
+
+/// What choosing a row does when it needs the window's transaction (the clipboard, a file shown in the file manager).
+pub type PressTx<S> = Rc<dyn Fn(&mut S, &mut Tx)>;
+/// Keeps which row has its list open.
+pub type SetBeside<S> = Rc<dyn Fn(&mut S, Option<String>)>;
+
+/// How long the pointer rests on a row before its list opens, or before the open one of another row closes.
+pub const REST: std::time::Duration = std::time::Duration::from_millis(160);
 
 /// One row.
 pub struct Row<S: 'static> {
@@ -42,11 +53,15 @@ pub struct Row<S: 'static> {
     pub disabled: bool,
     pub danger: bool,
     pub press: Option<Press<S>>,
+    /// Runs after `press`.
+    pub press_tx: Option<PressTx<S>>,
+    /// The rows it opens beside it, in place of choosing.
+    pub rows: Option<Vec<Entry<S>>>,
 }
 
 impl<S: 'static> Row<S> {
     pub fn new(label: impl Into<String>) -> Row<S> {
-        Row { key: None, label: label.into(), icon: None, image: None, shortcut: None, description: None, hint: None, trailing: None, checked: None, disabled: false, danger: false, press: None }
+        Row { key: None, label: label.into(), icon: None, image: None, shortcut: None, description: None, hint: None, trailing: None, checked: None, disabled: false, danger: false, press: None, press_tx: None, rows: None }
     }
 
     /// Its own key (otherwise `<list>-item<N>`).
@@ -114,6 +129,18 @@ impl<S: 'static> Row<S> {
         self.press = Some(press(f));
         self
     }
+
+    /// [`Row::on_select`] with the window's transaction.
+    pub fn on_select_tx(mut self, f: impl Fn(&mut S, &mut Tx) + 'static) -> Self {
+        self.press_tx = Some(Rc::new(f));
+        self
+    }
+
+    /// Opens these rows beside it. The list it stands in needs [`Popup::beside`], and the row a key of its own ([`Row::key`]).
+    pub fn rows(mut self, rows: Vec<Entry<S>>) -> Self {
+        self.rows = Some(rows);
+        self
+    }
 }
 
 /// A row, a separator, or a section label.
@@ -163,6 +190,9 @@ pub fn paint_row<S: 'static>(t: &Theme, r: &Row<S>, key: String, highlight: Opti
         Some(false) => e = e.child(el().size(t.control.icon, t.control.icon)),
         None => {}
     }
+    if r.rows.is_some() {
+        e = e.child(glyph(&icons::CHEVRON_RIGHT, t.control.icon, t.ink_faint()));
+    }
     if r.disabled {
         e = e.disabled(true);
     }
@@ -180,11 +210,20 @@ pub struct Popup<S: 'static> {
     /// A cap you chose. `None` (the default): as tall as its rows, limited only by the room the window leaves on the side it opens
     /// (`El::anchored_fit` flips it to the side with more room and scrolls inside past that).
     pub max_h: Option<f32>,
+    /// The key of the row whose list is open beside it, and what keeps that ([`Popup::beside`]).
+    pub beside: Option<(Option<String>, SetBeside<S>)>,
 }
 
 impl<S: 'static> Popup<S> {
     pub fn new(key: impl Into<String>, role: &'static str, name: impl Into<String>) -> Popup<S> {
-        Popup { key: key.into(), role, name: name.into(), entries: Vec::new(), min_w: 160.0, max_h: None }
+        Popup { key: key.into(), role, name: name.into(), entries: Vec::new(), min_w: 160.0, max_h: None, beside: None }
+    }
+
+    /// Rows here open lists of their own ([`Row::rows`]): `open` is the key of the row whose list shows, and `set` keeps another (none:
+    /// it closes). Keep it where the list's own openness is kept, so both are gone together.
+    pub fn beside(mut self, open: Option<String>, set: impl Fn(&mut S, Option<String>) + 'static) -> Self {
+        self.beside = Some((open, Rc::new(set)));
+        self
     }
 
     /// The surface alone (`close` runs after a row is chosen and on Tab).
@@ -196,33 +235,56 @@ impl<S: 'static> Popup<S> {
         // Each row's place among the rows (labels and separators do not count), for assistive technology.
         let total = self.entries.iter().filter(|e| matches!(e, Entry::Row(_))).count();
         let mut place = 0;
+        let mut open_rows: Option<(String, String, Vec<Entry<S>>, SetBeside<S>)> = None;
         for entry in self.entries {
             i += 1;
             match entry {
                 Entry::Separator => rows = rows.child(el().key(format!("sep{i}")).h(1.0).my(INSET).mx(-INSET).fill(t.c.line).a11y_hidden()),
                 Entry::Label(l) => rows = rows.child(row().key(format!("label{i}")).h(t.metrics.row - 8.0).px(t.metrics.pad_md - INSET).center_y().child(text(l).font(weight(t.ty.xs, t.ty.medium)).color(t.ink_faint()))),
-                Entry::Row(r) => {
+                Entry::Row(mut r) => {
                     let key = r.key.clone().unwrap_or_else(|| format!("{}-item{i}", self.key));
                     let current = r.checked == Some(true);
                     place += 1;
+                    let beside = self.beside.clone();
+                    let mine = beside.as_ref().filter(|_| r.rows.is_some() && !r.disabled);
+                    let open = mine.is_some_and(|(o, _)| o.as_deref() == Some(key.as_str()));
                     let mut e = paint_row(t, &r, key.clone(), None).role(if option { "option" } else if r.checked.is_some() { "menuitemcheckbox" } else { "menuitem" }).position_in_set(place, total);
                     if let Some(c) = r.checked {
                         e = e.checked(c);
                     }
                     if !r.disabled {
-                        targets.push((key, r.label.to_lowercase()));
+                        targets.push((key.clone(), r.label.to_lowercase()));
                         e = e.focusable(true).focus_selected(current);
                         if current {
                             e = e.autofocus();
                         }
-                        let close = close.clone();
-                        let f = r.press.clone();
-                        e = e.on_press(move |s: &mut S| {
-                            if let Some(f) = &f {
-                                f(s);
+                        e = match mine {
+                            Some((_, set)) => opens(e, &key, open, set.clone(), t),
+                            None => {
+                                let (close, f, g) = (close.clone(), r.press.clone(), r.press_tx.clone());
+                                e.on_press_tx(move |s: &mut S, tx: &mut Tx| {
+                                    if let Some(f) = &f {
+                                        f(s);
+                                    }
+                                    if let Some(g) = &g {
+                                        g(s, tx);
+                                    }
+                                    close(s);
+                                })
                             }
-                            close(s);
+                        };
+                    }
+                    if let Some((_, set)) = &beside {
+                        // Every row hears the pointer rest: its own list opens, or another's closes.
+                        let (rest, to) = (set.clone(), mine.is_some().then(|| key.clone()));
+                        e = e.hover_delays(REST, std::time::Duration::ZERO).on_hover_change(move |s: &mut S, inside, _: &mut Tx| {
+                            if inside {
+                                rest(s, to.clone());
+                            }
                         });
+                        if open && let Some(rows) = r.rows.take() {
+                            open_rows = Some((key, r.label.clone(), rows, set.clone()));
+                        }
                     }
                     rows = rows.child(e);
                 }
@@ -236,7 +298,11 @@ impl<S: 'static> Popup<S> {
         let keys = close.clone();
         // `shrink` also zeroes the least width, so the trigger's width goes after it.
         let surface = col().key(format!("{}-content", self.key)).label(self.name.clone()).shrink().min_h(0.0).min_w(self.min_w).max_w(self.min_w.max(360.0)).padding(INSET).radius(t.radius.lg).round_as(t);
-        paint(surface, &t.mat.floating.base).child(list).on_key(move |s: &mut S, k: &KeyEvent, tx: &mut Tx| match &k.key {
+        let mut surface = paint(surface, &t.mat.floating.base).child(list);
+        if let Some((row, name, rows, set)) = open_rows {
+            surface = surface.child(beside_list(t, &row, name, rows, set, close.clone()));
+        }
+        surface.on_key(move |s: &mut S, k: &KeyEvent, tx: &mut Tx| match &k.key {
             Key::Tab => {
                 keys(s);
                 true
@@ -257,6 +323,44 @@ impl<S: 'static> Popup<S> {
             _ => false,
         })
     }
+}
+
+/// A row that opens a list: a press opens it, and Right, Return and Space also go into it.
+fn opens<S: 'static>(e: El, key: &str, open: bool, set: SetBeside<S>, t: &Theme) -> El {
+    let (own, list, keys) = (key.to_owned(), format!("{key}-rows-list"), set.clone());
+    let e = e.expanded(open).has_popup(rune::HasPopup::Menu);
+    // The row stays lit while the pointer is in its list.
+    let e = if open { e.fill(t.c.selected) } else { e };
+    let to = own.clone();
+    e.on_press(move |s: &mut S| set(s, Some(to.clone()))).on_key(move |s: &mut S, k: &KeyEvent, tx: &mut Tx| {
+        let plain = !k.mods.cmd && !k.mods.ctrl && !k.mods.alt;
+        if !plain || !(matches!(k.key, Key::Right | Key::Enter) || k.key == Key::Text(" ".into())) {
+            return false;
+        }
+        keys(s, Some(own.clone()));
+        tx.focus_when_shown(list.clone(), true);
+        true
+    })
+}
+
+/// The list open beside the row keyed `row`. It is part of the list's own surface, so both close together.
+fn beside_list<S: 'static>(t: &Theme, row: &str, name: String, rows: Vec<Entry<S>>, set: SetBeside<S>, close: Press<S>) -> El {
+    let mut popup = Popup::<S>::new(format!("{row}-rows"), "menu", name);
+    popup.entries = rows;
+    let back = row.to_owned();
+    let surface = popup.surface(t, close);
+    // Around the surface, whose own keys (typing a letter, Tab) go first.
+    let holder = col().key(format!("{row}-rows")).shrink().min_h(0.0).child(surface).on_key(move |s: &mut S, k: &KeyEvent, tx: &mut Tx| {
+        if !matches!(k.key, Key::Left | Key::Escape) {
+            return false;
+        }
+        set(s, None);
+        tx.focus(back.clone(), true);
+        true
+    });
+    // Its first row is level with the row it came from.
+    let holder = holder.anchored_fit(row, Side::Right, Align::Start, INSET + 2.0).offset(0.0, -INSET);
+    t.presence(holder, Transition::scale_anchor(t.motion.pop_scale, Vec2 { x: 0.0, y: 0.0 }), Motion::POP_MS)
 }
 
 /// Where a floating surface goes and what it gives focus back to: the arguments of [`mount`].

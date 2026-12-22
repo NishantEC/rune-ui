@@ -4,6 +4,7 @@ use super::super::gallery::{Ctx, StoryItem, spec, specs};
 use super::super::button::Button;
 use super::super::dropdown_menu::{DropdownMenu, DropdownMenuItem};
 use super::super::icons;
+use super::super::popup::Entry;
 use super::super::portrait::Portrait;
 
 pub fn item<S: 'static>() -> StoryItem<S> {
@@ -69,5 +70,21 @@ fn all<S: 'static>(c: &mut Ctx<S>) -> rune::El {
         .item(person("lee", "Lee"))
         .item(DropdownMenuItem::new("Identity colour").image(swatch).shortcut("⌥ ⌘ I"))
         .build(t, c.layer);
-    specs(t, vec![spec(t, "Trigger (press it: the menu floats over the page)", menu), spec(t, "Rows that lead with a picture or an element", people)])
+    let deep_trigger = Button::<S>::new("dropdown-deep-open", "Project").variant(ButtonVariant::Secondary).trailing_icon(&icons::CHEVRON_DOWN).on_press(move |s: &mut S| {
+        let g = acc(s);
+        g.choose("dropdown-deep", "");
+        g.toggle_open("dropdown-deep");
+    });
+    let row = |k: &str, w: &str| DropdownMenuItem::<S>::new(w.to_owned()).key(format!("dropdown-deep-{k}"));
+    let deep = DropdownMenu::<S>::new("dropdown-deep")
+        .trigger(deep_trigger.build(t))
+        .open(g.is_open("dropdown-deep"))
+        .on_close(move |s: &mut S| acc(s).close("dropdown-deep"))
+        .beside(Some(g.choice("dropdown-deep", "")).filter(|k| !k.is_empty()), move |s: &mut S, to| acc(s).choose("dropdown-deep", to.as_deref().unwrap_or("")))
+        .item(row("new", "New thread"))
+        .item(row("move", "Move to").rows(vec![Entry::Row(row("home", "Home")), Entry::Row(row("acme", "Acme").on_select(move |s: &mut S| acc(s).choose("dropdown-moved", "acme")))]))
+        .item(row("copy", "Copy path").on_select_tx(|_: &mut S, tx| tx.copy("/Users/example/acme-api")))
+        .item(row("old", "Archived").rows(vec![Entry::Row(row("login", "Fix the login form"))]))
+        .build(t, c.layer);
+    specs(t, vec![spec(t, "Rows that open a list beside them", deep), spec(t, "Trigger (press it: the menu floats over the page)", menu), spec(t, "Rows that lead with a picture or an element", people)])
 }

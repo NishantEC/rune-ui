@@ -124,3 +124,49 @@ fn a_cap_the_caller_sets_with_max_height_still_holds() {
     assert_eq!(focused(&rt).as_deref(), Some("dropdown-long-capped-remove"));
     in_view(&rt, "dropdown-long-capped-remove", drawn(&rt, "dropdown-long-capped-content").unwrap(), h);
 }
+
+#[test]
+fn a_row_opens_a_list_beside_it_for_the_pointer_and_for_the_keys() {
+    let mut rt = runtime(900.0);
+    let list = "dropdown-deep-move-rows-content";
+    press(&mut rt, "dropdown-deep-open");
+    // Resting on the row opens its list; crossing another row on the way there does not close it, resting there does.
+    let (x, y) = rt.find("dropdown-deep-move").expect("the row");
+    rt.pointer_move(x, y);
+    settle(&mut rt);
+    let (row, m) = (drawn(&rt, "dropdown-deep-move").unwrap(), drawn(&rt, list).expect("its list"));
+    assert!(m[0] >= row[0] + row[2] && m[0] < row[0] + row[2] + 12.0, "beside the row: {m:?} vs {row:?}");
+    let first = drawn(&rt, "dropdown-deep-home").unwrap();
+    assert!((first[1] - row[1]).abs() < 1.0, "its first row is level with it: {first:?} vs {row:?}");
+    let (cx, cy) = rt.find("dropdown-deep-copy").unwrap();
+    rt.pointer_move(cx, cy);
+    rt.frame(1.0 / 60.0);
+    let (ax, ay) = rt.find("dropdown-deep-acme").unwrap();
+    rt.pointer_move(ax, ay);
+    settle(&mut rt);
+    assert!(drawn(&rt, list).is_some(), "still open after the way there");
+    rt.pointer_move(cx, cy);
+    settle(&mut rt);
+    assert!(drawn(&rt, list).is_none(), "another row was rested on");
+    // A choice in it closes everything.
+    rt.pointer_move(x, y);
+    settle(&mut rt);
+    press(&mut rt, "dropdown-deep-acme");
+    assert!(drawn(&rt, "dropdown-deep-content").is_none() && drawn(&rt, list).is_none());
+    // Right goes in, Left comes back and leaves the menu; Escape does the same; Return on a row in it chooses.
+    press(&mut rt, "dropdown-deep-open");
+    key(&mut rt, Key::Home);
+    key(&mut rt, Key::Down);
+    for back in [Key::Left, Key::Escape] {
+        key(&mut rt, Key::Right);
+        assert_eq!(focused(&rt).as_deref(), Some("dropdown-deep-home"));
+        key(&mut rt, back);
+        assert_eq!(focused(&rt).as_deref(), Some("dropdown-deep-move"));
+        assert!(drawn(&rt, list).is_none() && drawn(&rt, "dropdown-deep-content").is_some());
+    }
+    key(&mut rt, Key::Enter);
+    key(&mut rt, Key::Down);
+    assert_eq!(focused(&rt).as_deref(), Some("dropdown-deep-acme"));
+    key(&mut rt, Key::Enter);
+    assert!(drawn(&rt, "dropdown-deep-content").is_none(), "chosen");
+}
