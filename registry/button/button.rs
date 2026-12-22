@@ -1,4 +1,4 @@
-//! rune-ui registry: button 0.9.0 Copied into your app by `rune-ui add button`; yours to change.
+//! rune-ui registry: button 0.10.0 Copied into your app by `rune-ui add button`; yours to change.
 //!
 //! shadcn's six variants on the materials: **Default** (ink, a view's one primary action), **Secondary** (raised), **Outline**,
 //! **Ghost**, **Destructive** and **Link**. Three sizes. Words, an icon and words, a trailing icon, or an icon alone (the label is then
@@ -38,12 +38,15 @@ pub struct Button<S: 'static> {
     full: bool,
     recipe: Option<Box<dyn Fn(Parts) -> Parts>>,
     press: Option<Press<S>>,
+    first: bool,
+    default: bool,
+    on_return: bool,
 }
 
 impl<S: 'static> Button<S> {
     /// A Default (ink) button. `label` is its words, or its name when it shows only an icon.
     pub fn new(key: impl Into<String>, label: impl Into<String>) -> Button<S> {
-        Button { key: key.into(), label: label.into(), variant: ButtonVariant::Default, size: Size::Md, icon: None, trailing: None, icon_only: false, loading: false, disabled: false, selected: None, name: None, toggle: None, pinned: None, full: false, recipe: None, press: None }
+        Button { key: key.into(), label: label.into(), variant: ButtonVariant::Default, size: Size::Md, icon: None, trailing: None, icon_only: false, loading: false, disabled: false, selected: None, name: None, toggle: None, pinned: None, full: false, recipe: None, press: None, first: false, default: false, on_return: false }
     }
 
     pub fn variant(mut self, v: ButtonVariant) -> Self {
@@ -102,6 +105,24 @@ impl<S: 'static> Button<S> {
     /// variant for that). [`Button::selected`] is the pressed look and the state together.
     pub fn toggle(mut self, on: bool) -> Self {
         self.toggle = Some(on);
+        self
+    }
+
+    /// It has the keyboard when the dialog it stands in opens.
+    pub fn autofocus(mut self) -> Self {
+        self.first = true;
+        self
+    }
+
+    /// Return presses it from anywhere in its dialog or window, unless what has the focus takes Return itself.
+    pub fn default_button(mut self) -> Self {
+        self.default = true;
+        self
+    }
+
+    /// Return presses it while it has the focus, as Space does.
+    pub fn press_on_return(mut self) -> Self {
+        self.on_return = true;
         self
     }
 
@@ -167,6 +188,11 @@ impl<S: 'static> Button<S> {
         }
         if !live {
             face = face.disabled(true);
+        }
+        if live {
+            face = if self.first { face.autofocus() } else { face };
+            face = if self.default { face.default_button() } else { face };
+            face = if self.on_return { face.press_on_return() } else { face };
         }
         let press = self.press.filter(|_| live);
         if let Some(f) = press.clone() {

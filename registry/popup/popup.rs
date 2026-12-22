@@ -1,4 +1,4 @@
-//! rune-ui registry: popup 0.11.0 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
+//! rune-ui registry: popup 0.11.1 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
 //! rune-ui on Rune's core behaviour, not rune-kit's list. `rune-ui add` brings it with them.
 //!
 //! * **Placement**: anchored under its trigger with a 4 point gap, sharing the trigger's left edge and at least its width; it is as
@@ -12,7 +12,7 @@
 //!   shortcut is drawn in the theme's keycap style (`Theme::keycap`).
 //! * **Keys**: Up and Down move and wrap, Home and End jump (`El::focus_group` on a listbox or menu), Return and Space choose, a typed
 //!   letter jumps to the next row starting with it, Escape closes (`El::modal`) and Tab closes, focus going back to the trigger
-//!   (`El::focus_return`). A press outside closes it (`rune_kit::scrim`).
+//!   (`El::focus_return`). A press outside closes it (`rune_kit::scrim`); one on a separator or a disabled row does nothing.
 //! * **A list beside a row** (`Row::rows` with `Popup::beside`): the row ends in a chevron. Resting on it, a press, Right, Return or
 //!   Space opens its rows at its side (the other side when there is no room), one at a time and one level deep; Left or Escape goes
 //!   back to the row and leaves the list open. The way there may cross other rows: they close it only when the pointer rests on them.
@@ -31,6 +31,9 @@ use super::icons;
 pub type PressTx<S> = Rc<dyn Fn(&mut S, &mut Tx)>;
 /// Keeps which row has its list open.
 pub type SetBeside<S> = Rc<dyn Fn(&mut S, Option<String>)>;
+
+/// The row whose list is open, what it is called, its rows, and what keeps which is open.
+type OpenRows<S> = (String, String, Vec<Entry<S>>, SetBeside<S>);
 
 /// How long the pointer rests on a row before its list opens, or before the open one of another row closes.
 pub const REST: std::time::Duration = std::time::Duration::from_millis(160);
@@ -235,7 +238,7 @@ impl<S: 'static> Popup<S> {
         // Each row's place among the rows (labels and separators do not count), for assistive technology.
         let total = self.entries.iter().filter(|e| matches!(e, Entry::Row(_))).count();
         let mut place = 0;
-        let mut open_rows: Option<(String, String, Vec<Entry<S>>, SetBeside<S>)> = None;
+        let mut open_rows: Option<OpenRows<S>> = None;
         for entry in self.entries {
             i += 1;
             match entry {
@@ -298,7 +301,10 @@ impl<S: 'static> Popup<S> {
         let keys = close.clone();
         // `shrink` also zeroes the least width, so the trigger's width goes after it.
         let surface = col().key(format!("{}-content", self.key)).label(self.name.clone()).shrink().min_h(0.0).min_w(self.min_w).max_w(self.min_w.max(360.0)).padding(INSET).radius(t.radius.lg).round_as(t);
-        let mut surface = paint(surface, &t.mat.floating.base).child(list);
+        // A press on what is not a choice (a separator, a disabled row, the edge) does nothing: it is not outside. It lies under the rows,
+        // since a surface with a press of its own would be one button to assistive technology.
+        let ground = el().key("ground").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).a11y_hidden().cursor(rune::Cursor::Default).on_press(|_: &mut S| {});
+        let mut surface = paint(surface, &t.mat.floating.base).child(ground).child(list);
         if let Some((row, name, rows, set)) = open_rows {
             surface = surface.child(beside_list(t, &row, name, rows, set, close.clone()));
         }

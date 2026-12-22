@@ -1,7 +1,8 @@
-//! rune-ui registry: alert_dialog 0.5.1. Copied into your app by `rune-ui add alert_dialog`; yours to change. Needs: button, dialog.
+//! rune-ui registry: alert_dialog 0.6.0. Copied into your app by `rune-ui add alert_dialog`; yours to change. Needs: button, dialog.
 //!
 //! A dialog that needs an answer: a press outside does not close it (Escape still means "cancel"), it has no close button, and its two
-//! answers are explicit. The destructive form makes the action the danger colour. Built on `Dialog`, so it arrives and leaves as a
+//! answers are explicit. The destructive form makes the action the danger colour. Return is the action, which has the focus when it opens;
+//! in the destructive form the safe answer has it. Built on `Dialog`, so it arrives and leaves as a
 //! dialog does: scrim and panel fade, the panel grows from 0.98 (a fade of one `tick` under Reduce Motion).
 //!
 //! ```ignore
@@ -69,7 +70,8 @@ impl<S: 'static> AlertDialog<S> {
         self
     }
 
-    fn dialog(self, t: &Theme) -> Dialog<S> {
+    /// `over`: it is over the page and has the keyboard, not drawn in place.
+    fn dialog(self, t: &Theme, over: bool) -> Dialog<S> {
         let mut buttons = Vec::new();
         let mut d = Dialog::<S>::new(self.key.clone(), self.title).width(400.0).click_outside(false).open(self.open);
         if let Some(k) = self.return_to {
@@ -80,20 +82,22 @@ impl<S: 'static> AlertDialog<S> {
         }
         if let Some((words, f)) = self.cancel {
             let g = f.clone();
-            buttons.push(Button::<S>::new(format!("{}-cancel", self.key), words).variant(ButtonVariant::Secondary).on_press(move |s: &mut S| g(s)).build(t));
+            let b = Button::<S>::new(format!("{}-cancel", self.key), words).variant(ButtonVariant::Secondary).press_on_return().on_press(move |s: &mut S| g(s));
+            buttons.push(if over && self.destructive { b.autofocus() } else { b }.build(t));
             d = d.on_close(move |s: &mut S| f(s));
         }
         if let Some((words, f)) = self.action {
-            buttons.push(Button::<S>::new(format!("{}-action", self.key), words).variant(if self.destructive { ButtonVariant::Destructive } else { ButtonVariant::Default }).on_press(move |s: &mut S| f(s)).build(t));
+            let b = Button::<S>::new(format!("{}-action", self.key), words).variant(if self.destructive { ButtonVariant::Destructive } else { ButtonVariant::Default }).press_on_return().on_press(move |s: &mut S| f(s));
+            buttons.push(if over && !self.destructive { b.default_button().autofocus() } else { b }.build(t));
         }
         d.footer(buttons)
     }
 
     pub fn panel(self, t: &Theme) -> El {
-        self.dialog(t).panel(t)
+        self.dialog(t, false).panel(t)
     }
 
     pub fn build(self, t: &Theme, layer: &mut Vec<El>) {
-        self.dialog(t).build(t, layer)
+        self.dialog(t, true).build(t, layer)
     }
 }

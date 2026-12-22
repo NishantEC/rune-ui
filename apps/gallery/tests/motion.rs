@@ -90,6 +90,10 @@ fn an_alert_dialog_arrives_as_a_dialog_does() {
     assert!(o > 0.0 && o < 0.6, "faded at first: {o}");
     let arrive = until(&mut rt, |rt| opacity(rt, "alert-demo-dialog") > 0.995);
     assert!((150.0..=230.0).contains(&arrive), "{arrive}");
+    // This one deletes: the keyboard is on the safe answer, and Return gives it.
+    assert_eq!(rt.presented_focus_key(), Some("alert-demo-cancel"));
+    rt.key(KeyEvent { key: Key::Enter, mods: Mods::default() });
+    assert!(until(&mut rt, |rt| rt.presented("alert-demo-dialog").is_none()) <= 200.0);
 }
 
 #[test]

@@ -2,7 +2,7 @@
 schema = 1
 name = "alert_dialog"
 title = "AlertDialog"
-version = "0.5.1"
+version = "0.6.0"
 type = "component"
 group = "overlays"
 description = "A dialog that needs an answer: no dismissal by a press outside; a destructive form."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "alert_dialog.rs"
 target = "src/ui/alert_dialog.rs"
-sha256 = "94cae7c98910da0b54bf9228b1dc5c7f73115ccf976993dcdba8d4fb9db3589c"
+sha256 = "605a8acc0c31e6b4c04533b4eb8f537359e4790bd88a5889a93849357f6f2cf6"
 
 # Copied only once the gallery block is installed.
 [[files]]

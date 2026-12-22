@@ -148,6 +148,12 @@ fn a_row_opens_a_list_beside_it_for_the_pointer_and_for_the_keys() {
     rt.pointer_move(cx, cy);
     settle(&mut rt);
     assert!(drawn(&rt, list).is_none(), "another row was rested on");
+    // A press between the rows is not outside.
+    let m = drawn(&rt, "dropdown-deep-content").unwrap();
+    rt.pointer_down(m[0] + 2.0, m[1] + 2.0);
+    rt.pointer_up(m[0] + 2.0, m[1] + 2.0);
+    settle(&mut rt);
+    assert!(drawn(&rt, "dropdown-deep-content").is_some());
     // A choice in it closes everything.
     rt.pointer_move(x, y);
     settle(&mut rt);

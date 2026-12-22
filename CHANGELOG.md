@@ -2,7 +2,14 @@
 
 The README's release sections (`0.9.0: what the first app needed`, `0.10.0: closing the gaps`, `0.11.0: the window around a
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
-one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.15.0 keep `53f6d36a`.
+one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.15.1 keep `53f6d36a`.
+
+## 0.15.1 (2026-12-23)
+
+- **AlertDialog** 0.6.0: it opens with the keyboard on its action and Return is that action from anywhere in it; in the destructive form the
+  safe answer has the keyboard. Return presses either button while it has the focus.
+- **Button** 0.10.0: `autofocus()`, `default_button()` and `press_on_return()`, for a dialog's answers.
+- **Popup** 0.11.1: a press on a separator, a disabled row or the list's edge does nothing; it closed the list.
 
 ## 0.15.0 (2026-12-23)
 
