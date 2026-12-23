@@ -4,6 +4,20 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.16.0 keep `53f6d36a`.
 
+## Unreleased
+
+- **Tabs** 0.13.0, the `Document` variant only:
+  - Every tab keeps its place whichever is chosen, a foot's width (10) apart; feet and top corners are 10. The chip still glides to the chosen tab.
+  - Under the pointer a tab shows the chip's own shape, faint, in place of a pill. A closable tab's words use the close button's room at
+    rest; cut words fade out instead of ending in an ellipsis. `state(i, State::Hover)` draws that look.
+  - Tabs that do not fit at `min_tab` now scroll sideways (a mouse wheel too) instead of folding away, and the chosen one is brought into
+    view. The button at the end counts **all** tabs and lists all of them with the chosen one ticked; it shows only while they scroll.
+  - After a close with the pointer the tabs keep their width until the pointer leaves the strip.
+  - Upgrading: `more_name`'s `{}` is now the count of all tabs (default "All {} open tabs"), so words such as "{} more" want changing.
+    "Close all hidden" (`on_close_hidden`) now means the tabs not seen whole, never the chosen or a kept one. `document_shown` is
+    deprecated; `document_share` gives the widths and places. `TabsState` gains `over`, `hold`, `dropped` and `scrolled` (a new `Scrolled`
+    type), so a struct literal of it needs `..Default::default()`.
+
 ## 0.16.0 (2026-12-23)
 
 One size for the dense part of a window, a sidebar and the menus over it, beside a page that stays roomy.

@@ -1,4 +1,4 @@
-//! rune-ui registry: tabs 0.12.0. Copied into your app by `rune-ui add tabs`; yours to change. Needs: popup.
+//! rune-ui registry: tabs 0.13.0. Copied into your app by `rune-ui add tabs`; yours to change. Needs: popup.
 //!
 //! Views of one place. **Line**: words over a hairline, the chosen tab in the first ink with a 2 point ink line under it. **Contained**:
 //! a well track holding the chosen tab raised (like a toggle group). **Pane**: the Line look made compact for the header of a side pane
@@ -12,19 +12,30 @@
 //! **Closable.** `on_close` gives every tab a close button (named "Close <tab>", shown on the chosen tab and while the pointer or focus
 //! is on a tab) and makes Cmd+W on a focused tab close it. `permanent()` keeps the last tab you added from closing.
 //!
-//! **Document** (0.12.0): the open threads of a workspace, as an editor's or a browser's tab strip. The strip is a notch deeper than the page and
-//! the chosen tab is a raised chip fused to the page below it (the same fill, rounded top corners, small concave curls at its feet,
-//! the strip's hairline broken under it); the others are muted words. The chip is one element that slides to the tab chosen (340 ms,
-//! `cubic-bezier(0.22, 1, 0.36, 1)`; none under Reduce Motion). A tab is `min_tab`..`max_tab` wide (128..208), with a leading mark
-//! (`leading`), a title and a 20 point slot that shows the `trailing` (an unread dot) at rest and the close button on the chosen tab and
-//! while the pointer or focus is on the tab. `keep` tabs show their `trailing` (a pin) always, have no close button, and stand to the
-//! left (the app keeps them first). The strip needs a [`TabsState`] (`overflow`): it measures itself and the chip follows the
-//! chosen tab. The tabs that do not fit at `min_tab` fold into a menu button with their count (the chosen one stays), `actions` (a "+")
-//! follows the last tab. `on_context` hears a right press (and the Menu key) with a window point for a menu; `on_middle` a middle click;
-//! `on_reorder` a drag sideways (4 points to start; Escape cancels; the others slide aside in 150 ms) or Alt+Left and Alt+Right
-//! (`reorder::drop_index_widths`). Delete and Cmd+W close the focused tab. `surface` is the chip's fill (the page's), `strip_fill` the strip's.
+//! **Document**: the open threads of a workspace, as an editor's or a browser's tab strip. The strip is a notch deeper than the page and
+//! the chosen tab is a raised chip fused to the page below it (the same fill, rounded top corners, curled feet, the strip's hairline
+//! broken under it); the others are muted words. Every tab keeps its place whichever is chosen: they stand a foot's width (10) apart,
+//! and the chip is one element that glides to the tab chosen (340 ms, `cubic-bezier(0.22, 1, 0.36, 1)`). Under the pointer the chip's
+//! own shape shows, faint (0.42 of its colour in light, 0.55 in dark; in over 120 ms, out over 200 ms). Under Reduce Motion
+//! everything moves at once.
 //!
-//! **Overflow.** Give the tabs a [`TabsState`] (`overflow`) and build with `build_in`: the strip measures itself and its tabs, the
+//! A tab is `min_tab`..`max_tab` wide (128..208), with a leading mark (`leading`), a title and a 20 point slot that shows the
+//! `trailing` (an unread dot) at rest and the close button on the chosen tab and while the pointer or focus is on the tab. A closable
+//! tab with no `trailing` lends the slot to its words at rest; words that are cut fade out. `keep` tabs show their `trailing` (a pin)
+//! always and have no close button (the app keeps them first).
+//!
+//! The strip needs a [`TabsState`] (`overflow`) and `build_in`: it measures itself. Tabs that do not fit at `min_tab` scroll sideways
+//! (a mouse wheel too), fading where more is hidden; the chosen tab is brought into view when it is chosen, and scrolling by hand is
+//! left as it is. A button with the count of all the tabs then stands at the end, its menu listing every one with the chosen one
+//! ticked. `actions` (a "+") stands right after the last tab, and at the end when they scroll. After a close with the pointer the
+//! tabs keep their width until the pointer leaves the strip, so the next close button comes under the pointer.
+//!
+//! `on_context` hears a right press (and the Menu key) with a window point for a menu; `on_middle` a middle click; `on_reorder` a drag
+//! sideways (4 points to start; Escape cancels; the others slide aside in 150 ms) or Alt+Left and Alt+Right
+//! (`reorder::drop_index_widths`). Delete and Cmd+W close the focused tab. `surface` is the chip's fill (the page's), `strip_fill` the
+//! strip's.
+//!
+//! **Overflow** (Line and Pane). Give the tabs a [`TabsState`] (`overflow`) and build with `build_in`: the strip measures itself and its tabs, the
 //! tabs that do not fit move into a "More tabs" menu (the chosen tab always stays in the strip), and the menu's rows choose or close
 //! them. Without it the tabs share the row and cut their words.
 //!
@@ -35,7 +46,7 @@
 
 use std::rc::Rc;
 
-use rune::{Anim, Color, Curve, Easing, El, Icon, Key, KeyEvent, Phase, Side, Tx, canvas, col, el, row, text};
+use rune::{Anim, Color, Curve, Easing, El, Icon, Key, KeyEvent, Live, Phase, Side, Tx, canvas, col, el, row, text};
 use rune_ui_style::{Delta, Radius, tabular};
 
 use super::base::{Choose, Press, Shape, State, States, Theme, glyph, hit_area, paint, paint_state, press};
@@ -79,6 +90,46 @@ pub struct TabsState {
     pub origin: f32,
     pub lefts: Vec<f32>,
     pub drag: Option<(usize, f32)>,
+    /// Document: whether the pointer is over the strip.
+    pub over: bool,
+    /// Document: after a close with the pointer, the width the tabs keep and how many there were then; gone when the pointer leaves.
+    pub hold: Option<(f32, usize)>,
+    /// Document: a dragged tab has just been let go, so the others take their places at once.
+    pub dropped: bool,
+    /// Document: how far the tabs are scrolled.
+    pub scrolled: Scrolled,
+}
+
+/// How far a strip is scrolled. It is written while a frame is drawn, without rebuilding the view; clones share it.
+#[derive(Clone)]
+pub struct Scrolled(Live<f32>);
+
+impl Scrolled {
+    pub fn get(&self) -> f32 {
+        self.0.get()
+    }
+
+    fn set(&self, x: f32) {
+        self.0.set(x);
+    }
+}
+
+impl Default for Scrolled {
+    fn default() -> Scrolled {
+        Scrolled(Live::new(0.0))
+    }
+}
+
+impl std::fmt::Debug for Scrolled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.get().fmt(f)
+    }
+}
+
+impl PartialEq for Scrolled {
+    fn eq(&self, other: &Scrolled) -> bool {
+        self.get() == other.get()
+    }
 }
 
 /// Which of the tabs (by index) stay in a strip `avail` points wide: as many from the start as fit with `gap` between and room for
@@ -251,7 +302,8 @@ impl<S: 'static> Tabs<S> {
         self
     }
 
-    /// Document: "Close all hidden" in the overflow menu hears the places of the tabs that are not in the strip.
+    /// Document: "Close all hidden" in the overflow menu hears the places of the tabs that cannot be seen whole (never the chosen one or a
+    /// kept one).
     pub fn on_close_hidden(mut self, f: impl Fn(&mut S, Vec<usize>) + 'static) -> Self {
         self.close_hidden = Some(Rc::new(f));
         self
@@ -268,7 +320,7 @@ impl<S: 'static> Tabs<S> {
         self
     }
 
-    /// Document: what follows the last tab (a 28 point "+").
+    /// Document: what follows the last tab (a 28 point "+"), and stands at the end when the tabs scroll.
     pub fn actions(mut self, e: El) -> Self {
         self.actions = Some(e);
         self
@@ -293,7 +345,7 @@ impl<S: 'static> Tabs<S> {
         self
     }
 
-    /// Document: the overflow button's name; `{}` is the count of hidden tabs ("{} more open threads").
+    /// Document: the name of the button that lists the tabs when they scroll; `{}` is the count of all of them ("All {} open threads").
     pub fn more_name(mut self, n: impl Into<String>) -> Self {
         self.more_name = Some(n.into());
         self
@@ -520,32 +572,123 @@ impl<S: 'static> Tabs<S> {
 const STRIP_H: f32 = 36.0;
 const CHIP_H: f32 = 32.0;
 const TAB_H: f32 = 28.0;
-const CURL: f32 = 8.0;
+/// A Document tab's curled feet, its top corners, and so the gap between tabs.
+const FOOT: f32 = 10.0;
+const CHIP_R: f32 = 10.0;
+const GAP: f32 = FOOT;
+/// From the strip's edge to the first tab.
+const PAD: f32 = 16.0;
 const SLOT: f32 = 20.0;
-const GAP: f32 = 2.0;
+/// Between a tab's mark, words and slot.
+const PARTS: f32 = 6.0;
 const ACTIONS_W: f32 = 30.0;
 const MORE_W: f32 = 48.0;
+/// The tabs fade over this much where more of them are hidden; the chosen one is brought in clear of it.
+const FADE: f32 = 28.0;
+/// How much of the chip's colour the tab under the pointer takes, light and dark.
+const FAINT: (f32, f32) = (0.42, 0.55);
 
-/// How many tabs a Document strip of `width` points shows (the chosen one always): a pure function of the width, so what is shown
-/// does not depend on how wide the shown tabs came out. The chosen tab takes 2 x 8 more for its curls.
+/// How many tabs of `min_tab` would be wholly in a Document strip of `width` points, the chosen one among them.
+#[deprecated(note = "a Document strip scrolls and no longer leaves tabs out; see `document_share`")]
 pub fn document_shown(n: usize, selected: usize, width: f32, min_tab: f32, actions: bool) -> Vec<usize> {
-    let mut widths = vec![min_tab; n];
-    if let Some(w) = widths.get_mut(selected) {
-        *w += 2.0 * CURL;
+    let avail = width - PAD - if actions { ACTIONS_W } else { 0.0 };
+    fitting(&vec![min_tab; n], avail, GAP, MORE_W, selected)
+}
+
+/// How a Document strip shares its width.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DocumentFit {
+    /// How wide each tab is.
+    pub tab: f32,
+    /// What the tabs take together, with the room for the first and last feet.
+    pub all: f32,
+    /// The room they show in: `all`, or less, and then they scroll.
+    pub view: f32,
+}
+
+impl DocumentFit {
+    pub fn scrolls(&self) -> bool {
+        self.view < self.all
     }
-    let avail = width - 16.0 - if actions { ACTIONS_W } else { 0.0 };
-    fitting(&widths, avail, GAP, MORE_W, selected)
+
+    /// The left edge of tab `i` among the tabs, before any scrolling.
+    pub fn left(&self, i: usize) -> f32 {
+        FOOT + i as f32 * (self.tab + GAP)
+    }
+}
+
+/// How `n` tabs share a Document strip `width` points wide: `min`..`max` each and none wider than `hold`. When they do not fit at
+/// their narrowest they scroll, in what the button listing them leaves. A strip not yet measured (width 0) gives each `max`.
+pub fn document_share(n: usize, width: f32, actions: bool, min: f32, max: f32, hold: Option<f32>) -> DocumentFit {
+    let all = |w: f32| 2.0 * FOOT + n as f32 * (w + GAP) - GAP;
+    let max = max.max(min);
+    if width <= 0.0 || n == 0 {
+        return DocumentFit { tab: max, all: all(max), view: all(max) };
+    }
+    let room = width - 2.0 * (PAD - FOOT) - if actions { ACTIONS_W } else { 0.0 };
+    if all(min) > room + 0.5 {
+        return DocumentFit { tab: min, all: all(min), view: (room - MORE_W).max(min) };
+    }
+    let tab = ((room - 2.0 * FOOT + GAP) / n as f32 - GAP + 0.01).floor().clamp(min, max).min(hold.unwrap_or(max));
+    DocumentFit { tab, all: all(tab), view: all(tab) }
 }
 
 fn document_ease(t: &Theme, secs: f32) -> Anim {
     if t.reduced_motion { Anim::INSTANT } else { Curve::tween(secs, Easing::cubic(0.22, 1.0, 0.36, 1.0)).into() }
 }
 
-/// One concave curl: a square of `CURL` points whose corner touches the chip's foot, filled like the chip.
+/// One curled foot: a square of `FOOT` points whose corner touches the chip's foot, filled like the chip.
 fn curl(left: bool, color: Color) -> El {
-    let c = CURL;
+    let c = FOOT;
     let d = if left { format!("M{c} 0 L{c} {c} L0 {c} A{c} {c} 0 0 0 {c} 0 Z") } else { format!("M0 0 L0 {c} L{c} {c} A{c} {c} 0 0 1 0 0 Z") };
     canvas(rune::Shape::new().fill_svg(&d, color)).size(c, c).a11y_hidden()
+}
+
+/// The chip's shape over a tab `w` wide, for the one under the pointer: one outline, so a see-through colour is not doubled where the
+/// feet meet the body.
+fn ghost(w: f32, color: Color) -> El {
+    let (f, r, h) = (FOOT, CHIP_R, CHIP_H);
+    let (left, right, foot, wide) = (f, f + w, h - f, w + 2.0 * f);
+    let d = format!("M0 {h} A{f} {f} 0 0 0 {left} {foot} L{left} {r} A{r} {r} 0 0 1 {} 0 L{} 0 A{r} {r} 0 0 1 {right} {r} L{right} {foot} A{f} {f} 0 0 0 {wide} {h} Z", left + r, right - r);
+    canvas(rune::Shape::new().fill_svg(&d, color)).absolute(-f, 0.0).size(wide, h).a11y_hidden()
+}
+
+/// The same shape for a tab whose width is not known (a strip with no [`TabsState`]): the body stretches with the tab and the feet
+/// stand beside it, so no two parts overlap.
+fn loose_ghost(color: Color) -> El {
+    el().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+        .corners([CHIP_R, CHIP_R, 0.0, 0.0])
+        .fill(color)
+        .child(curl(true, color).pin(Some(-FOOT), None, None, Some(0.0)))
+        .child(curl(false, color).pin(None, None, Some(-FOOT), Some(0.0)))
+        .a11y_hidden()
+}
+
+/// A Document tab's words. With `spare`, they also use that much room after them at rest and give it up under the pointer (to the
+/// close button). One version takes the other's place at once: fading, they would be printed over each other.
+fn words(t: &Theme, label: &str, on: bool, ink: Color, spare: f32) -> El {
+    let line = || text(label.to_owned()).font(rune_ui_style::weight(t.ty.sm, if on { t.ty.medium } else { t.ty.regular })).color(ink).truncate_fade_width(1.2).a11y_hidden();
+    if spare <= 0.0 {
+        return line().min_w(0.0).grow(1.0);
+    }
+    let swap = |e: El, rest: f32, hovered: f32| e.group_opacity(rest, hovered).hover_motion(Anim::INSTANT, Anim::INSTANT);
+    let short = swap(line().min_w(0.0).grow(1.0), 0.0, 1.0);
+    let long = swap(line().pin(Some(0.0), Some(0.0), Some(-spare), Some(0.0)), 1.0, 0.0);
+    row().min_w(0.0).grow(1.0).child(short).child(long).a11y_hidden()
+}
+
+/// A mouse wheel, or two fingers up and down, moves the tabs sideways: there is nothing above or below them.
+fn wheel(tx: &mut Tx, key: &str, at: f32, e: rune::WheelEvent) -> bool {
+    if e.dx.abs() >= e.dy.abs() {
+        return false;
+    }
+    tx.scroll_to_x(key.to_owned(), (at - e.dy).max(0.0));
+    true
+}
+
+/// The key of the mark at tab `i`'s place: tabs are moved there by offset, so this is what is scrolled into view.
+fn place_key(key: &str, i: usize) -> String {
+    format!("{key}-at-{i}")
 }
 
 impl<S: 'static> Tabs<S> {
@@ -559,58 +702,76 @@ impl<S: 'static> Tabs<S> {
             Some((st, a)) => (st, Some(a)),
             None => (TabsState::default(), None),
         };
-        let has_actions = self.actions.is_some();
-        let shown: Vec<usize> = if state.width > 0.0 { document_shown(n, selected, state.width, self.min_tab, has_actions) } else { (0..n).collect() };
-        let dragging = state.drag.filter(|(_, dx)| dx.abs() >= 4.0);
-        // The chip is its own element only when the chosen tab has been measured and nothing is being dragged; else the tab wears the fill.
-        let measured = n > 0 && state.widths.get(selected).copied().unwrap_or(0.0) > 0.0 && state.lefts.len() > selected && state.width > 0.0 && dragging.is_none();
-        let shown_widths: Vec<f32> = shown.iter().map(|&i| state.widths.get(i).copied().unwrap_or(self.min_tab)).collect();
-        let target = dragging.map(|(from, dx)| {
-            let at = shown.iter().position(|&x| x == from).unwrap_or(0);
-            (at, reorder::drop_index_widths(at, dx, &shown_widths, GAP))
-        });
-        let mut strip = row().key(k.clone()).role("tablist").label(self.name.clone()).w_full().h(STRIP_H).min_w(0.0).px(2.0 * CURL).pt(4.0).gap(GAP).items_start();
-        if !self.bare {
-            strip = strip.fill(fill).border_sides([0.0, 0.0, 1.0, 0.0], t.c.line);
-        }
-        if measured {
-            let (x, w) = (state.lefts[selected] - state.origin, state.widths[selected]);
-            let chip = el()
-                .key(format!("{k}-chip"))
-                .absolute(x, 4.0)
-                .size(w, CHIP_H)
-                .corners([10.0, 10.0, 0.0, 0.0])
-                .fill(surface)
-                .frame_motion(document_ease(t, 0.34))
-                .a11y_hidden()
-                .child(curl(true, surface).absolute(-CURL, CHIP_H - CURL))
-                .child(curl(false, surface).absolute(w, CHIP_H - CURL));
-            strip = strip.child(chip);
-        }
+        // Until the strip is measured the tabs share the row; after, each is moved to its own place.
+        let placed = access.is_some() && state.width > 0.0 && n > 0;
+        let (min_tab, max_tab) = (self.min_tab, self.max_tab);
+        let hold = state.hold.filter(|(_, was)| n < *was).map(|(w, _)| w);
+        let fit = document_share(n, state.width, self.actions.is_some(), min_tab, max_tab, hold);
+        let w = fit.tab;
+        let scrolls = placed && fit.scrolls();
+        let dragging = state.drag.filter(|(from, dx)| dx.abs() >= 4.0 && *from < n);
+        let widths = vec![w; n];
+        let target = dragging.map(|(from, dx)| (from, reorder::drop_index_widths(from, dx, &widths, GAP)));
+        // How a tab gets to another place: aside for a dragged one, at once when it has just been let go, else with the chip.
+        let steps = if dragging.is_some() {
+            document_ease(t, 0.15)
+        } else if state.dropped {
+            Anim::INSTANT
+        } else {
+            document_ease(t, 0.34)
+        };
+        let scroll_key = format!("{k}-scroll");
+
         let change = self.change.clone();
         let close_all = self.close.clone();
-        let middle = self.middle.clone();
+        // A close by the pointer holds the tabs' width.
+        let holding = |close: Choose<S>| -> Choose<S> {
+            match access.clone() {
+                Some(a) => std::rc::Rc::new(move |s: &mut S, i: usize| {
+                    let st = a(s);
+                    if st.over {
+                        st.hold = Some((w, n));
+                    }
+                    close(s, i);
+                }),
+                None => close,
+            }
+        };
+        let close_pointer = close_all.clone().map(&holding);
+        let middle = self.middle.clone().map(&holding).or_else(|| close_pointer.clone());
         let context = self.context.clone();
         let moved = self.moved.clone();
         let activation = self.activation;
-        let (min_tab, max_tab) = (self.min_tab, self.max_tab);
-        let mut hidden: Vec<(usize, String, Option<El>)> = Vec::new();
+        let mut listed: Vec<(usize, String, Option<El>)> = Vec::new();
+        let mut hidden: Vec<usize> = Vec::new();
+        let mut cells: Vec<El> = Vec::new();
+        // A tab drawn as under the pointer (`state`), for a picture of it.
+        let pinned = self.pinned.and_then(|(at, s)| (s == State::Hover).then_some(at));
         for (i, tab) in self.tabs.into_iter().enumerate() {
-            if !shown.contains(&i) {
-                hidden.push((i, tab.label, tab.leading));
-                continue;
-            }
             let on = i == selected;
+            let lit = pinned == Some(i);
+            if scrolls {
+                listed.push((i, tab.label.clone(), tab.leading.clone()));
+                let x = fit.left(i) - state.scrolled.get();
+                if !on && !tab.keep && (x < -0.5 || x + w > fit.view + 0.5) {
+                    hidden.push(i);
+                }
+            }
             let ink = if on { t.ink() } else { t.ink_muted() };
             let name = tab.name.clone().unwrap_or_else(|| tab.label.clone());
-            let size = t.ty.sm;
             let mut cell = row().key(tab_key(&k, i)).role("tab").label(name.clone()).focus_selected(on).focusable(true).tab_index(if on { 0 } else { -1 }).position_in_set(i + 1, n);
-            cell = cell.h(if on { CHIP_H } else { TAB_H }).w(max_tab).min_w(min_tab).max_w(max_tab).shrink().pl(10.0).pr(6.0).gap(6.0).center_y().hover_group();
-            if on {
-                cell = cell.mx(CURL).pb(CHIP_H - TAB_H);
-                cell = if measured { cell } else { cell.corners([10.0, 10.0, 0.0, 0.0]).fill(surface) };
-            } else {
-                cell = paint_state(cell.radius(t.radius.md).round_as(t), &t.mat.row, States::default());
+            cell = cell.h(CHIP_H).pb(CHIP_H - TAB_H).pl(10.0).pr(PARTS).gap(PARTS).center_y().radius(t.radius.md).round_as(t).focus_ring(t.control.ring, -t.control.ring, t.c.ring);
+            cell = if placed { cell.w(w).absolute(0.0, 0.0).frame_motion(steps) } else { cell.w(max_tab).min_w(min_tab).max_w(max_tab).shrink() };
+            cell = cell.hover_group();
+            cell = if t.reduced_motion { cell.hover_motion(Anim::INSTANT, Anim::INSTANT) } else { cell.hover_motion(Curve::tween(0.12, Easing::EASE_OUT), Curve::tween(0.2, Easing::EASE_OUT)) };
+            if on && !placed {
+                cell = cell.corners([CHIP_R, CHIP_R, 0.0, 0.0]).fill(surface);
+            }
+            if !on && dragging.is_none() {
+                let color = surface.alpha(if t.dark { FAINT.1 } else { FAINT.0 });
+                let shape = if placed { ghost(w, color) } else { loose_ghost(color) };
+                let shape = shape.key(format!("{}-hover", tab_key(&k, i))).group_opacity(if lit { 1.0 } else { 0.0 }, 1.0);
+                cell = cell.child(el().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).child(shape).a11y_hidden());
             }
             if let Some(h) = &tab.hint
                 && !on
@@ -620,28 +781,30 @@ impl<S: 'static> Tabs<S> {
             if let Some(l) = tab.leading {
                 cell = cell.child(el().size(12.0, 12.0).a11y_hidden().child(l));
             }
-            cell = cell.child(text(tab.label.clone()).font(rune_ui_style::weight(size, if on { t.ty.medium } else { t.ty.regular })).color(ink).truncate().min_w(0.0).grow(1.0).a11y_hidden());
-            // The slot: always 20 x 20, so a title never jumps. A kept tab shows its trailing (a pin) always and has no x.
+            // A kept tab shows its trailing (a pin) always and has no x.
             let closable = close_all.is_some() && !tab.keep;
-            let mut slot = el().key(format!("{}-slot", tab_key(&k, i))).size(SLOT, SLOT).a11y_hidden();
-            if let Some(tr) = tab.trailing
-                && (tab.keep || !on)
-            {
-                let tr = el().absolute(0.0, 0.0).size(SLOT, SLOT).child(row().size(SLOT, SLOT).center().child(tr));
-                slot = slot.child(if closable { tr.group_opacity(1.0, 0.0) } else { tr });
-            }
-            if closable && let Some(f) = close_all.clone() {
-                let mut x = close_x(t, &k, i, &name, f);
-                if !on {
-                    x = x.group_opacity(0.0, 1.0);
+            let trailing = tab.trailing.filter(|_| tab.keep || (!on && !lit));
+            // At rest a tab's words use the close button's room, when nothing else is in it.
+            let spare = if closable && !on && !lit && trailing.is_none() { SLOT + PARTS } else { 0.0 };
+            cell = cell.child(words(t, &tab.label, on, ink, spare));
+            if closable || trailing.is_some() {
+                let mut slot = el().key(format!("{}-slot", tab_key(&k, i))).size(SLOT, SLOT).a11y_hidden();
+                if let Some(tr) = trailing {
+                    let tr = el().absolute(0.0, 0.0).size(SLOT, SLOT).child(row().size(SLOT, SLOT).center().child(tr));
+                    slot = slot.child(if closable { tr.group_opacity(1.0, 0.0) } else { tr });
                 }
-                slot = slot.child(x);
+                if closable && let Some(f) = close_pointer.clone() {
+                    let mut x = close_x(t, &k, i, &name, f);
+                    if !on && !lit {
+                        x = x.group_opacity(0.0, 1.0);
+                    }
+                    slot = slot.child(x);
+                }
+                cell = cell.child(slot);
             }
-            cell = cell.child(slot);
             if let Some(a) = access.clone() {
-                let a2 = a.clone();
                 cell = cell.on_layout(move |s: &mut S, r: [f32; 4]| {
-                    let st = a2(s);
+                    let st = a(s);
                     if st.widths.len() < n {
                         st.widths.resize(n, 0.0);
                     }
@@ -662,17 +825,16 @@ impl<S: 'static> Tabs<S> {
             if let Some(f) = context.clone() {
                 cell = cell.on_secondary_press(move |s: &mut S, p: rune::PointerPress, _: &mut Tx| f(s, i, p.x, p.y));
             }
-            if let Some(f) = middle.clone().or_else(|| close_all.clone()) {
+            if let Some(f) = middle.clone() {
                 cell = cell.on_middle_press(move |s: &mut S, _: &mut Tx| f(s, i));
             }
             // Dragging: the tab follows the pointer on its own place, the others slide aside; Up asks for the move.
             if let (Some(f), Some(a)) = (moved.clone(), access.clone()) {
-                let drop_widths = shown_widths.clone();
-                let map = shown.clone();
+                let drop_widths = widths.clone();
                 cell = cell.on_drag(move |s: &mut S, d: &mut rune::Drag, _: &mut Tx| {
                     let st = a(s);
                     match d.phase {
-                        Phase::Down => {}
+                        Phase::Down => st.dropped = false,
                         Phase::Move => {
                             if !d.cancelled() && (d.dx.abs() >= 4.0 || st.drag.is_some()) {
                                 st.drag = Some((i, d.dx));
@@ -681,8 +843,8 @@ impl<S: 'static> Tabs<S> {
                         Phase::Up => {
                             let was = st.drag.take();
                             if !d.cancelled() && was.is_some() {
-                                let at = map.iter().position(|&x| x == i).unwrap_or(0);
-                                let to = map.get(reorder::drop_index_widths(at, d.dx, &drop_widths, GAP)).copied().unwrap_or(i);
+                                st.dropped = true;
+                                let to = reorder::drop_index_widths(i, d.dx, &drop_widths, GAP);
                                 if to != i {
                                     f(s, i, to);
                                 }
@@ -691,17 +853,30 @@ impl<S: 'static> Tabs<S> {
                     }
                 });
             }
+            let mut x = if placed { fit.left(i) } else { 0.0 };
+            let mut motion = steps;
+            let carried = matches!(target, Some((from, _)) if from == i);
             if let (Some((_, dx)), Some((from, to))) = (dragging, target) {
-                let at = shown.iter().position(|&x| x == i).unwrap_or(0);
-                if at == from {
-                    cell = paint(cell.offset(dx, 0.0).offset_motion(Anim::INSTANT).raise(), &rune_ui_style::Recipe::new().fill(surface).shadows(&t.elevation.md));
-                } else {
-                    let step = shown_widths.get(from).copied().unwrap_or(0.0) + GAP;
-                    let by = if from < at && at <= to { -step } else if to <= at && at < from { step } else { 0.0 };
-                    cell = cell.offset(by, 0.0).offset_motion(document_ease(t, 0.15));
+                if carried {
+                    x += dx;
+                    motion = Anim::INSTANT;
+                } else if from < i && i <= to {
+                    x -= w + GAP;
+                } else if to <= i && i < from {
+                    x += w + GAP;
+                }
+                // The chosen tab has no chip while a tab is dragged: it wears the fill.
+                if on && !carried && placed {
+                    cell = cell.corners([CHIP_R, CHIP_R, 0.0, 0.0]).fill(surface);
                 }
             }
-            let (shown2, k2, close, choose, moved2) = (shown.clone(), k.clone(), close_all.clone(), change.clone(), moved.clone());
+            if placed || dragging.is_some() {
+                cell = cell.offset(x, 0.0).offset_motion(motion);
+            }
+            if carried {
+                cell = paint(cell.raise(), &rune_ui_style::Recipe::new().fill(surface).shadows(&t.elevation.md));
+            }
+            let (k2, scroll2, close, choose, moved2) = (k.clone(), scroll_key.clone(), close_all.clone(), change.clone(), moved.clone());
             cell = cell.on_key(move |s: &mut S, ev: &KeyEvent, tx: &mut Tx| {
                 let w = matches!(&ev.key, Key::Text(w) if w.eq_ignore_ascii_case("w"));
                 if (ev.mods.cmd && !ev.mods.alt && w) || (!ev.mods.cmd && !ev.mods.alt && !ev.mods.ctrl && matches!(ev.key, Key::Delete | Key::Backspace)) {
@@ -713,25 +888,25 @@ impl<S: 'static> Tabs<S> {
                         None => false,
                     };
                 }
-                if let Some(f) = &moved2
-                    && let Some(at) = shown2.iter().position(|&x| x == i)
-                    && let Some(to) = reorder::key_target_x(ev, at, shown2.len())
-                {
-                    let to = shown2[to];
-                    f(s, i, to);
+                let go = |tx: &mut Tx, to: usize| {
                     tx.focus(tab_key(&k2, to), true);
+                    tx.scroll_into_view_in(scroll2.clone(), place_key(&k2, to));
+                };
+                if let Some(f) = &moved2
+                    && let Some(to) = reorder::key_target_x(ev, i, n)
+                {
+                    f(s, i, to);
+                    go(tx, to);
                     return true;
                 }
                 if ev.mods.cmd || ev.mods.alt || ev.mods.ctrl {
                     return false;
                 }
-                let at = shown2.iter().position(|&x| x == i).unwrap_or(0);
-                let m = shown2.len();
                 let to = match ev.key {
-                    Key::Right => shown2[(at + 1) % m],
-                    Key::Left => shown2[(at + m - 1) % m],
-                    Key::Home => shown2[0],
-                    Key::End => shown2[m - 1],
+                    Key::Right => (i + 1) % n,
+                    Key::Left => (i + n - 1) % n,
+                    Key::Home => 0,
+                    Key::End => n - 1,
                     Key::Enter | Key::Text(_) if activation == Activation::Manual && (matches!(ev.key, Key::Enter) || matches!(&ev.key, Key::Text(w) if w == " ")) => {
                         if let Some(f) = &choose {
                             f(s, i);
@@ -745,30 +920,97 @@ impl<S: 'static> Tabs<S> {
                 {
                     f(s, to);
                 }
-                tx.focus(tab_key(&k2, to), true);
+                go(tx, to);
                 true
             });
-            strip = strip.child(cell);
+            cells.push(cell);
         }
-        if let Some(a) = self.actions {
-            strip = strip.child(row().key(format!("{k}-actions")).h(TAB_H).center_y().child(a));
+
+        let mut strip = row().key(k.clone()).role("tablist").label(self.name.clone()).w_full().h(STRIP_H).min_w(0.0).pt(4.0).items_start();
+        // The strip asks for the room its tabs would take at their widest, whatever they are given: asking for what it last gave them, it
+        // would close up on itself in a parent that is as wide as its content.
+        let actions_w = if self.actions.is_some() { ACTIONS_W } else { 0.0 };
+        let wanted = document_share(n, 0.0, false, min_tab, max_tab, None).all + actions_w;
+        let mut band = row().key(format!("{k}-band")).w(wanted).h(CHIP_H).min_w(0.0).shrink().items_start();
+        strip = if placed { strip.px(PAD - FOOT) } else { strip.px(PAD).gap(GAP) };
+        if !self.bare {
+            strip = strip.fill(fill).border_sides([0.0, 0.0, 1.0, 0.0], t.c.line);
         }
-        if !hidden.is_empty()
-            && let Some(access) = access.clone()
-        {
-            let name = self.more_name.clone().unwrap_or_else(|| "{} more open tabs".to_owned());
-            strip = strip.child(doc_more(t, &k, More { hidden, open: state.more_open, access, change: change.clone(), close_hidden: self.close_hidden.clone(), name }, layer));
+        if placed {
+            let mut lane = el().key(format!("{k}-lane")).size(fit.all, CHIP_H);
+            if dragging.is_none() {
+                let chip = el()
+                    .key(format!("{k}-chip"))
+                    .absolute(0.0, 0.0)
+                    .size(w, CHIP_H)
+                    .corners([CHIP_R, CHIP_R, 0.0, 0.0])
+                    .fill(surface)
+                    .offset(fit.left(selected), 0.0)
+                    .offset_motion(document_ease(t, 0.34))
+                    .frame_motion(steps)
+                    .a11y_hidden()
+                    .child(curl(true, surface).absolute(-FOOT, CHIP_H - FOOT))
+                    .child(curl(false, surface).absolute(w, CHIP_H - FOOT));
+                lane = lane.child(chip);
+            }
+            lane = lane.children(cells);
+            if scrolls {
+                lane = lane.children((0..n).map(|i| el().key(place_key(&k, i)).absolute(fit.left(i), 0.0).size(w, 1.0).a11y_hidden()));
+                // Another tab chosen, or this one elsewhere: it comes into view. Scrolling by hand mounts nothing, so it is left as it is.
+                let here = format!("{k}-here-{selected}-{n}-{}", fit.view as i32);
+                let (scope, place) = (scroll_key.clone(), place_key(&k, selected));
+                lane = lane.child(el().key(here).absolute(0.0, 0.0).size(0.0, 0.0).a11y_hidden().on_mount(move |_: &mut S, tx: &mut Tx| tx.scroll_into_view_in(scope.clone(), place.clone())));
+            }
+            let mut view = row().key(scroll_key.clone()).w(fit.view).h(CHIP_H).min_w(0.0).shrink().frame_motion(steps);
+            if scrolls {
+                let (seen, at, key) = (state.scrolled.clone(), state.scrolled.clone(), scroll_key.clone());
+                view = view
+                    .scroll_x()
+                    .scroll_edge_fade(FADE)
+                    .scroll_margin(FADE)
+                    .on_scroll_offset(move |p: rune::ScrollPos| seen.set(p.offset[0]))
+                    .on_wheel(move |_: &mut S, e: rune::WheelEvent, tx: &mut Tx| wheel(tx, &key, at.get(), e));
+            }
+            band = band.child(view.child(lane));
+        } else {
+            strip = strip.children(cells);
+        }
+        if scrolls && let Some(access) = access.clone() {
+            let name = self.more_name.clone().unwrap_or_else(|| "All {} open tabs".to_owned());
+            let here = (scroll_key.clone(), k.clone());
+            let close_hidden = self.close_hidden.clone().filter(|_| !hidden.is_empty());
+            let more = doc_more(t, &k, More { tabs: listed, selected, hidden, open: state.more_open, access, change: change.clone(), close_hidden, name, here }, layer);
+            band = band.child(row().key(format!("{k}-end")).w(MORE_W).h(TAB_H).center().frame_motion(steps).child(more));
+        }
+        let actions = self.actions.map(|a| row().key(format!("{k}-actions")).h(TAB_H).center_y().frame_motion(steps).child(a));
+        if placed {
+            if let Some(a) = actions {
+                band = band.child(a);
+            }
+            strip = strip.child(band);
+        } else if let Some(a) = actions {
+            strip = strip.child(a);
         }
         if let Some(a) = access {
-            strip = strip.on_layout(move |s: &mut S, r: [f32; 4]| {
-                let st = a(s);
-                if (st.width - r[2]).abs() > 0.5 {
-                    st.width = r[2];
-                }
-                if (st.origin - r[0]).abs() > 0.5 {
-                    st.origin = r[0];
-                }
-            });
+            let a2 = a.clone();
+            strip = strip
+                .on_layout(move |s: &mut S, r: [f32; 4]| {
+                    let st = a(s);
+                    if (st.width - r[2]).abs() > 0.5 {
+                        st.width = r[2];
+                    }
+                    if (st.origin - r[0]).abs() > 0.5 {
+                        st.origin = r[0];
+                    }
+                })
+                .on_hover_change(move |s: &mut S, over: bool, _: &mut Tx| {
+                    let st = a2(s);
+                    st.over = over;
+                    if !over {
+                        st.hold = None;
+                        st.dropped = false;
+                    }
+                });
         }
         match self.content {
             Some(c) => {
@@ -790,29 +1032,34 @@ fn close_x<S: 'static>(t: &Theme, key: &str, i: usize, label: &str, close: Choos
     hit_area(&ckey, b.on_press(move |s: &mut S| g(s)), 3.0, 0.0, Some(f))
 }
 
-/// What the overflow button of a Document strip is built from.
+/// What the button listing a Document strip's tabs is built from.
 struct More<S: 'static> {
-    hidden: Vec<(usize, String, Option<El>)>,
+    tabs: Vec<(usize, String, Option<El>)>,
+    selected: usize,
+    /// Those not seen whole, for "Close all hidden".
+    hidden: Vec<usize>,
     open: bool,
     access: StateAccess<S>,
     change: Option<Choose<S>>,
     close_hidden: Option<Many<S>>,
     name: String,
+    /// The strip's scrolling part and its key, to bring a chosen tab into view.
+    here: (String, String),
 }
 
-/// The overflow button of a Document strip (a chevron and the count of tabs left out) and its menu: a row for each, then "Close all hidden".
+/// The button at the end of a Document strip that scrolls (a chevron and the count of tabs) and its menu: a row for each, the chosen
+/// one ticked, then "Close all hidden".
 fn doc_more<S: 'static>(t: &Theme, key: &str, m: More<S>, layer: &mut Vec<El>) -> El {
-    let More { hidden, open, access, change, close_hidden, name } = m;
-    let name = name.as_str();
+    let More { tabs, selected, hidden, open, access, change, close_hidden, name, here } = m;
     let more = format!("{key}-more");
     let acc = access.clone();
     let toggle = press(move |s: &mut S| {
         let st = acc(s);
         st.more_open = !st.more_open;
     });
-    let n = hidden.len();
+    let n = tabs.len();
     let label = name.replace("{}", &n.to_string());
-    let mut face = row().key(more.clone()).role("button").label(label.clone()).help(label).expanded(open).focusable(true).h(TAB_H).px(6.0).gap(2.0).center().radius(t.radius.md).round_as(t);
+    let mut face = row().key(more.clone()).role("button").label(label.clone()).help(label).expanded(open).focusable(true).h(TAB_H).px(8.0).gap(2.0).center().radius(t.radius.md).round_as(t);
     face = paint_state(face, &t.mat.ghost, States { selected: open, ..States::default() })
         .child(glyph(&icons::CHEVRON_DOWN, t.control.icon_sm, t.ink_muted()))
         .child(text(n.to_string()).font(tabular(t.ty.xs)).color(t.ink_muted()).a11y_hidden());
@@ -823,9 +1070,8 @@ fn doc_more<S: 'static>(t: &Theme, key: &str, m: More<S>, layer: &mut Vec<El>) -
         let acc = access.clone();
         let shut = press(move |s: &mut S| acc(s).more_open = false);
         let mut popup = Popup::<S>::new(more.clone(), "menu", "Open threads");
-        let places: Vec<usize> = hidden.iter().map(|h| h.0).collect();
-        for (i, label, lead) in hidden {
-            let mut r = Row::new(label).key(format!("{more}-{i}"));
+        for (i, label, lead) in tabs {
+            let mut r = Row::new(label).key(format!("{more}-{i}")).checked(i == selected);
             if let Some(l) = lead {
                 r = r.image(l);
             }
@@ -835,6 +1081,9 @@ fn doc_more<S: 'static>(t: &Theme, key: &str, m: More<S>, layer: &mut Vec<El>) -
                     acc(s).more_open = false;
                     f(s, i);
                 });
+                // Also when it was the chosen one already and had been scrolled away.
+                let (scope, place) = (here.0.clone(), place_key(&here.1, i));
+                r = r.on_select_tx(move |_: &mut S, tx: &mut Tx| tx.scroll_into_view_in(scope.clone(), place.clone()));
             }
             popup.entries.push(Entry::Row(r));
         }
@@ -842,7 +1091,7 @@ fn doc_more<S: 'static>(t: &Theme, key: &str, m: More<S>, layer: &mut Vec<El>) -
             let acc = access.clone();
             popup.entries.push(Entry::Row(Row::new("Close all hidden").key(format!("{more}-close-hidden")).on_select(move |s: &mut S| {
                 acc(s).more_open = false;
-                f(s, places.clone());
+                f(s, hidden.clone());
             })));
         }
         let surface = popup.surface(t, shut.clone());

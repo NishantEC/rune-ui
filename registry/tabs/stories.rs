@@ -85,14 +85,14 @@ fn more<S: 'static>(c: &mut Ctx<S>) -> rune::El {
     ])
 }
 
-/// The open threads of a workspace: a chip fused to the page under it, a mark, a close slot, a "+" after the last tab; and the same
-/// strip too narrow for its seven tabs (the rest fold into a menu with their count).
+/// The open threads of a workspace: a chip fused to the page under it, a mark, a close slot, a "+" after the last tab; the same
+/// strip with tabs narrowed to fit; and with more tabs than fit, which scroll.
 fn document<S: 'static>(c: &mut Ctx<S>) -> rune::El {
     use rune::{col, el, row};
     let acc = c.access;
     let (t, g) = (c.t, c.g);
-    let names = ["Fix login", "Add tests", "Refactor the settings page", "Update the docs", "Plan the release", "Triage bugs", "Tidy the sidebar"];
-    let build = |key: &'static str, count: usize, at: usize, layer: &mut Vec<rune::El>| {
+    let names = ["Fix login", "Add tests", "Refactor the settings page", "Update the docs", "Plan the release", "Triage bugs", "Tidy the sidebar", "Rename the export command", "Speed up search", "Write the guide", "Check the colours", "Review the changes"];
+    let build = |key: &'static str, count: usize, at: usize, hovered: Option<usize>, layer: &mut Vec<rune::El>| {
         let state: TabsState = g.slot(key);
         let mut tabs = Tabs::<S>::new(key, "Open threads").variant(TabsVariant::Document).selected(at).overflow(&state, move |s: &mut S| acc(s).slot_mut::<TabsState>(key));
         for (i, n) in names.iter().take(count).enumerate() {
@@ -103,15 +103,19 @@ fn document<S: 'static>(c: &mut Ctx<S>) -> rune::El {
                 tabs = tabs.trailing(i, glyph_dot(t));
             }
         }
+        if let Some(i) = hovered {
+            tabs = tabs.state(i, Look::Hover);
+        }
         tabs.actions(row().size(28.0, 28.0).center().child(rune::text("+").font(t.ty.base).color(t.ink_muted()))).on_change(move |s: &mut S, i| acc(s).choose(key, &i.to_string())).on_close(|_: &mut S, _| {}).on_reorder(|_: &mut S, _, _| {}).on_close_hidden(|_: &mut S, _| {}).build_in(t, layer)
     };
-    let at_a = g.index("tabs-doc", 1).min(2);
-    let at_b = g.index("tabs-doc-narrow", 1).min(6);
-    let wide = build("tabs-doc", 3, at_a, c.layer);
-    let narrow = build("tabs-doc-narrow", 7, at_b, c.layer);
+    let at = |key: &str, from: usize, count: usize| g.index(key, from).min(count - 1);
+    let wide = build("tabs-doc", 3, at("tabs-doc", 1, 3), None, c.layer);
+    let narrow = build("tabs-doc-narrow", 4, at("tabs-doc-narrow", 1, 4), Some(2), c.layer);
+    let many = build("tabs-doc-many", 12, at("tabs-doc-many", 6, 12), None, c.layer);
     specs(t, vec![
         spec(t, "Document: three tabs, the first kept open, one unread", col().w_full().max_w(760.0).fill(t.c.surface.bg).child(wide)),
-        spec(t, "Document: seven tabs in 520 points; the chosen one always stays", col().w_full().max_w(520.0).fill(t.c.surface.bg).child(narrow)),
+        spec(t, "Document: four tabs narrowed to fit 620 points, the third under the pointer", col().w_full().max_w(620.0).fill(t.c.surface.bg).child(narrow)),
+        spec(t, "Document: twelve tabs scroll; the button lists them all", col().w_full().max_w(760.0).fill(t.c.surface.bg).child(many)),
     ])
 }
 
