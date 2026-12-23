@@ -2,9 +2,11 @@
 
 The README's release sections (`0.9.0: what the first app needed`, `0.10.0: closing the gaps`, `0.11.0: the window around a
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
-one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.16.0 keep `53f6d36a`.
+one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.17.0 keep `53f6d36a`.
 
-## Unreleased
+## 0.17.0 (2026-12-23)
+
+Tabs that keep their places, scroll when there are many, and show where the chip would come.
 
 - **Tabs** 0.13.0, the `Document` variant only:
   - Every tab keeps its place whichever is chosen, a foot's width (10) apart; feet and top corners are 10. The chip still glides to the chosen tab.
@@ -12,6 +14,7 @@ one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.16.0 keep `53f6d36a`.
     rest; cut words fade out instead of ending in an ellipsis. `state(i, State::Hover)` draws that look.
   - Tabs that do not fit at `min_tab` now scroll sideways (a mouse wheel too) instead of folding away, and the chosen one is brought into
     view. The button at the end counts **all** tabs and lists all of them with the chosen one ticked; it shows only while they scroll.
+  - The tabs beside a dragged one slide aside; they jumped.
   - After a close with the pointer the tabs keep their width until the pointer leaves the strip.
   - Upgrading: `more_name`'s `{}` is now the count of all tabs (default "All {} open tabs"), so words such as "{} more" want changing.
     "Close all hidden" (`on_close_hidden`) now means the tabs not seen whole, never the chosen or a kept one. `document_shown` is

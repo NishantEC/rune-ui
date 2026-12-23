@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "tabs.rs"
 target = "src/ui/tabs.rs"
-sha256 = "c4bd11440067172fa4faa0a4410b3b28b8f785fb894e146172d0998eaf5f72b9"
+sha256 = "a73d79dec74e2c53171f1af75de01984f3f791d37b8923411e8a847106b9c727"
 
 # Copied only once the gallery block is installed.
 [[files]]

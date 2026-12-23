@@ -255,6 +255,25 @@ fn a_dragged_tab_moves_and_every_tab_is_in_its_place_as_soon_as_it_is_let_go() {
 }
 
 #[test]
+fn the_tabs_beside_a_dragged_one_slide_aside() {
+    let mut rt = app(3, 800.0, false);
+    let (first, second) = (drawn(&rt, "d-0"), drawn(&rt, "d-1"));
+    let (x, y) = (first[0] + 40.0, first[1] + 12.0);
+    rt.pointer_move(x, y);
+    rt.pointer_down(x, y);
+    rt.pointer_move(x + 10.0, y);
+    rt.frame(1.0 / 60.0);
+    rt.pointer_move(x + 220.0, y);
+    rt.frame(1.0 / 60.0);
+    let went = second[0] - drawn(&rt, "d-1")[0];
+    assert!(went < 100.0, "on its way: {went}");
+    for _ in 0..20 {
+        rt.frame(1.0 / 60.0);
+    }
+    assert!((second[0] - drawn(&rt, "d-1")[0] - 218.0).abs() < 1.0);
+}
+
+#[test]
 fn in_a_parent_as_wide_as_its_content_the_tabs_stay_at_their_widest() {
     let mut rt = app(3, 800.0, false);
     rt.update(|s, _| s.hug = true);

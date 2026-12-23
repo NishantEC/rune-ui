@@ -831,13 +831,15 @@ impl<S: 'static> Tabs<S> {
             // Dragging: the tab follows the pointer on its own place, the others slide aside; Up asks for the move.
             if let (Some(f), Some(a)) = (moved.clone(), access.clone()) {
                 let drop_widths = widths.clone();
-                cell = cell.on_drag(move |s: &mut S, d: &mut rune::Drag, _: &mut Tx| {
+                cell = cell.on_drag(move |s: &mut S, d: &mut rune::Drag, tx: &mut Tx| {
                     let st = a(s);
                     match d.phase {
                         Phase::Down => st.dropped = false,
                         Phase::Move => {
                             if !d.cancelled() && (d.dx.abs() >= 4.0 || st.drag.is_some()) {
                                 st.drag = Some((i, d.dx));
+                                // A drag changes things at once unless it asks: the others slide aside (the dragged one has no motion).
+                                tx.animated();
                             }
                         }
                         Phase::Up => {
