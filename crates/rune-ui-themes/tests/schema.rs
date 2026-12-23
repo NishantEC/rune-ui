@@ -181,7 +181,7 @@ fn keycaps_use_the_keys_font_or_the_themes_own() {
     let mono = rune_ui_style::Theme::from_json(&edit(|v| v["base"]["keys-font"] = serde_json::json!({ "$value": "mono" })), false).unwrap();
     assert_eq!(mono.keycap.family, rune_ui_style::Font::MONO.family);
     assert_eq!(mono.ty.sm.family, t.ty.sm.family, "only the keys change face");
-    let errs = ThemeFile::parse(&edit(|v| v["base"]["keys-font"] = serde_json::json!({ "$value": "comic-sans" }))).unwrap_err();
+    let errs = ThemeFile::parse(&edit(|v| v["base"]["keys-font"] = serde_json::json!({ "$value": "papyrus" }))).unwrap_err();
     assert!(errs.iter().any(|e| e.starts_with("base.keys-font: no font called")), "{errs:?}");
 }
 

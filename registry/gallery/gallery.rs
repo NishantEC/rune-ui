@@ -576,7 +576,7 @@ pub fn editor_panel<S: 'static>(t: &Theme, json: &str, app_dark: bool, g: &Galle
             g.dark = None;
             g.exported = None;
         }))
-        .child(pill::<S>(t, "editor-copy".to_owned(), "Copy theme", false, |_: &mut S| {}).on_press_tx(move |_: &mut S, tx: &mut rune::Tx| tx.copy(copy_json.clone())))
+        .child(pill::<S>(t, "editor-copy".to_owned(), "Copy theme", false, |_: &mut S| {}).on_press(move |_: &mut S, tx: &mut rune::Tx| tx.copy(copy_json.clone())))
         ;
     if g.on_export.is_some() {
         buttons = buttons.child(pill::<S>(t, "editor-export".to_owned(), "Export", false, move |s: &mut S| {

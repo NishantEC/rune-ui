@@ -9,7 +9,7 @@ description = "A short message on the floating material with one action and a cl
 
 [requires]
 style = ">=0.5.0, <0.12.0"
-rune = "53f6d36a96439d357a6f2a2560383d7b9e9ec9c2"
+rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
 
 [dependencies]
 registry = ["base", "icons", "button"]

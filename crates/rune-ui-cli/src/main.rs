@@ -68,7 +68,7 @@ fn parse_args() -> Result<Args, String> {
 const HELP: &str = "rune-ui: Tailwind + shadcn for Rune.
 
   rune-ui init [--source <repo> | --git <url> --tag <tag>] [--dry-run]
-      Adds rune, rune-kit, rune-ui-style and rune-ui-themes to Cargo.toml with Rune's [patch.crates-io] table,
+      Adds rune, rune-kit, rune-ui-style and rune-ui-themes to Cargo.toml,
       copies base and icons into src/ui/, and writes rune-ui.lock.
   rune-ui add <item>... [--dry-run] [--force]
       Copies items (and what they need) into src/ui/. Never overwrites a file you changed or one it did not write,
@@ -139,9 +139,6 @@ fn write(path: &Path, bytes: &[u8], dry: bool, what: &str) -> Result<(), String>
 
 // ---- init ----
 
-/// Rune's `[patch.crates-io]` table, in the order its README lists it. Check Rune's root `Cargo.toml` when the pin moves.
-const PATCHES: [&str; 8] = ["winit", "sctk-adwaita", "parley_engine", "wgpu-hal", "naga", "accesskit_windows", "accesskit_macos", "accesskit_atspi_common"];
-
 fn source_dep(a: &Args, krate: &str) -> String {
     match (&a.git, &a.source) {
         (Some((url, tag)), _) => format!("{krate} = {{ git = {url:?}, tag = {tag:?} }}"),
@@ -190,9 +187,7 @@ fn init(a: &Args, reg: &Registry) -> Result<(), String> {
         source_dep(a, "rune-ui-style"),
         source_dep(a, "rune-ui-themes"),
     ];
-    // Cargo does not inherit a dependency's patches: Rune's table goes into the app.
-    let patches: Vec<String> = PATCHES.iter().map(|p| format!("{p} = {{ git = {git:?}, rev = {rev:?} }}")).collect();
-    let next = ensure_lines(&ensure_lines(&toml_src, "dependencies", &deps), "patch.crates-io", &patches);
+    let next = ensure_lines(&toml_src, "dependencies", &deps);
     println!("rune-ui init in {}", a.app.display());
     if next != toml_src {
         write(&manifest, next.as_bytes(), a.dry_run, "update")?;

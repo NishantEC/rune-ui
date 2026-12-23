@@ -85,6 +85,11 @@ fn texts_in<S: 'static>(rt: &Runtime<S>, key: &str) -> Vec<String> {
     els.iter().enumerate().filter(|(i, e)| e.text.is_some() && inside(*i)).map(|(_, e)| e.text.clone().unwrap()).collect()
 }
 
+/// The accessibility tree as serde's value (Rune has a JSON type of its own).
+fn tree_of<S: 'static>(rt: &Runtime<S>) -> serde_json::Value {
+    serde_json::from_str(&rt.accessibility_json().to_string()).unwrap()
+}
+
 /// A node of the accessibility tree by key.
 fn ax(v: &serde_json::Value, key: &str) -> Option<serde_json::Value> {
     if v["key"].as_str() == Some(key) {
@@ -203,7 +208,7 @@ fn rt_has(rt: &Runtime<Probe>, key: &str) -> bool {
 #[test]
 fn a_portrait_is_an_image_named_with_its_state_in_words() {
     let rt = probe(portrait_view, false, false);
-    let tree = rt.accessibility_json();
+    let tree = tree_of(&rt);
     let w = ax(&tree, "p1").expect("the working portrait");
     assert_eq!(w["name"].as_str().or(w["label"].as_str()), Some("Asha Rao"), "{w}");
     assert!(w.to_string().contains("Working"), "its state in words: {w}");
@@ -336,7 +341,7 @@ fn a_two_line_sidebar_row_has_an_image_a_second_line_a_raised_current_state_and_
 #[test]
 fn a_sidebar_row_can_be_a_button_and_reads_out_its_count_and_second_line() {
     let mut rt = item("sidebar");
-    let tree = rt.accessibility_json();
+    let tree = tree_of(&rt);
     let new = ax(&tree, "sidebar-new").expect("New task");
     assert_eq!(new["role"].as_str(), Some("button"), "{new}");
     let p1 = ax(&tree, "sidebar-p1").expect("Asha's row");
@@ -350,7 +355,7 @@ fn a_sidebar_row_can_be_a_button_and_reads_out_its_count_and_second_line() {
     // Return opens a list row, as before.
     focus(&mut rt, "sidebar-p2");
     key(&mut rt, Key::Enter);
-    assert!(rt.accessibility_json().to_string().contains("sidebar-p2"));
+    assert!(tree_of(&rt).to_string().contains("sidebar-p2"));
 }
 
 // ---- Neutral step marks ----
@@ -448,7 +453,7 @@ fn a_receipt_shows_only_figures_that_are_not_zero_and_says_the_rest_in_words() {
     assert_eq!(words(&rt, "receipt-file1"), vec!["src/importer/mod.rs", "+4"], "no zero removed");
     assert!(words(&rt, "receipt-file2").contains(&"\u{2212}22".to_owned()) && !words(&rt, "receipt-file2").iter().any(|w| w.starts_with('+')), "no zero added");
     assert!(!words(&rt, "receipt-file3").iter().any(|w| w.starts_with('+') || w.starts_with('\u{2212}')), "neither side: no figures");
-    let tree = rt.accessibility_json();
+    let tree = tree_of(&rt);
     assert!(ax(&tree, "receipt-file0").unwrap().to_string().contains("38 added, 6 removed"));
     assert!(ax(&tree, "receipt-file1").unwrap().to_string().contains("4 added") && !ax(&tree, "receipt-file1").unwrap().to_string().contains("0 removed"));
     assert!(ax(&tree, "receipt").unwrap().to_string().contains("Fixed the login test: 56 added, 30 removed"));
@@ -524,7 +529,7 @@ fn a_menu_row_can_lead_with_a_picture_and_still_has_one_name_and_its_shortcut_in
         assert!(row[3] >= 28.0, "the row holds a 20 point picture: {row:?}");
         let label = rt.elements().into_iter().find(|e| e.text.as_deref() == Some("Asha") && e.rect[1] >= row[1] && e.rect[1] < row[1] + row[3]).expect("the name");
         assert!(label.rect[0] > face[0] + face[2], "the name follows the picture");
-        let tree = rt.accessibility_json();
+        let tree = tree_of(&rt);
         let n = ax(&tree, "dropdown-people-asha").expect("the row");
         assert_eq!(n["role"].as_str(), Some("menu-item-check-box"), "{n}");
         assert!(ax(&tree, "dropdown-people-asha-face").is_none_or(|f| f["role"] != "image"), "the picture is out of the tree: the row's label names it");
@@ -544,7 +549,7 @@ fn a_menu_row_can_lead_with_a_picture_and_still_has_one_name_and_its_shortcut_in
 #[test]
 fn a_popup_list_says_each_options_place_its_selected_one_and_its_own_name() {
     let rt = scene("open-select", false);
-    let tree = rt.accessibility_json();
+    let tree = tree_of(&rt);
     let list = ax(&tree, "select-demo-list").expect("the listbox");
     assert_eq!(list["name"].as_str(), Some("Starting level"));
     assert_eq!(ax(&tree, "rows").expect("the rows")["setSize"].as_u64(), Some(3), "three options");
@@ -560,7 +565,7 @@ fn a_popup_list_says_each_options_place_its_selected_one_and_its_own_name() {
     // A menu numbers its rows without counting separators or labels.
     let rt = scene("open-dropdown-menu", false);
     let rt = rt;
-    let tree = rt.accessibility_json();
+    let tree = tree_of(&rt);
     let positions: Vec<u64> = (1..=6).filter_map(|i| ax(&tree, &format!("dropdown-demo-item{i}"))).filter_map(|n| n["position"].as_u64()).collect();
     assert!(positions.windows(2).all(|w| w[1] == w[0] + 1) && positions.first() == Some(&1), "rows numbered 1.. with no gaps: {positions:?}");
 }
@@ -637,7 +642,7 @@ fn a_textarea_counts_its_characters_colours_the_counter_and_a_firm_limit_takes_t
 #[test]
 fn a_request_in_a_list_numbers_itself_and_can_leave_escape_to_the_list() {
     let mut rt = item("confirmation");
-    let tree = rt.accessibility_json();
+    let tree = tree_of(&rt);
     assert_eq!(ax(&tree, "confirm-l1").unwrap()["position"].as_u64(), Some(1));
     assert_eq!(ax(&tree, "confirm-l3").unwrap()["position"].as_u64(), Some(3), "the answered line is numbered too");
     // Escape in a request that leaves it alone denies nothing; in the default one it still denies.
@@ -680,7 +685,7 @@ fn reorder_helpers_move_items_and_read_keys_and_drags() {
 #[test]
 fn a_reorder_list_moves_a_row_with_alt_and_the_arrows_and_by_dragging() {
     let mut rt = item("reorder");
-    let tree = rt.accessibility_json();
+    let tree = tree_of(&rt);
     assert_eq!(ax(&tree, "reorder-demo").unwrap()["role"].as_str(), Some("list"));
     assert!(ax(&tree, "reorder-demo-row2").unwrap().to_string().contains("3 of 4"), "each row says its place");
     // Keyboard: Alt+Down on the first row moves it down one place.

@@ -2,14 +2,14 @@
 schema = 1
 name = "action_bar"
 title = "ActionBar"
-version = "0.8.0"
+version = "0.8.1"
 type = "component"
 group = "actions"
 description = "A floating bar of bulk actions for a selection: the count, the actions, Clear; one Tab stop, arrows inside, Escape clears; rises from the bottom in the overlay layer."
 
 [requires]
 style = ">=0.8.0, <0.12.0"
-rune = "53f6d36a96439d357a6f2a2560383d7b9e9ec9c2"
+rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
 
 [dependencies]
 registry = ["base", "icons", "button"]
@@ -20,7 +20,7 @@ stories = ["data_table"]
 [[files]]
 path = "action_bar.rs"
 target = "src/ui/action_bar.rs"
-sha256 = "e0fa031d3dcfa458f1d90fa06b765c6e45bcb6dbbac6ef48cefa89b573f530c6"
+sha256 = "bc0be01c93ec4f630988ef8edded93bc30765e9d1837369150512d6615adcbed"
 
 # Copied only once the gallery block is installed.
 [[files]]

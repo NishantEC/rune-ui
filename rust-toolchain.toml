@@ -1,0 +1,4 @@
+# What the pinned Rune asks for.
+[toolchain]
+channel = "1.99.1"
+components = ["clippy", "rustfmt"]

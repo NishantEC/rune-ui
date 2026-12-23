@@ -116,7 +116,7 @@ impl<S: 'static> NavigationMenu<S> {
                     let first = (!links.is_empty()).then(|| Self::link_key(&k, i, 0));
                     let f = on_open.clone();
                     b = b.role("button").label(title.clone()).expanded(open).child(text(title.clone()).font(weight(t.ty.base, t.ty.medium)).color(t.ink()).a11y_hidden()).child(glyph(&icons::CHEVRON_DOWN, t.control.icon_sm, t.ink_muted()).rotate(if open { std::f32::consts::PI } else { 0.0 }));
-                    b = b.on_press_tx(move |s: &mut S, tx: &mut Tx| {
+                    b = b.on_press(move |s: &mut S, tx: &mut Tx| {
                         f(s, if open { None } else { Some(i) });
                         if let (false, Some(r)) = (open, &first) {
                             tx.focus_when_shown(r.clone(), true);

@@ -2,14 +2,14 @@
 schema = 1
 name = "menubar"
 title = "Menubar"
-version = "0.6.0"
+version = "0.6.1"
 type = "component"
 group = "overlays"
 description = "A row of menus on the shared popup: Left/Right between titles and between open menus, Down/Return to open, Escape back to the title."
 
 [requires]
 style = ">=0.5.1, <0.12.0"
-rune = "53f6d36a96439d357a6f2a2560383d7b9e9ec9c2"
+rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
 
 [dependencies]
 registry = ["base", "icons", "popup"]
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "menubar.rs"
 target = "src/ui/menubar.rs"
-sha256 = "219fb6adb2b1eb61e6bbaf477eb6167be707a5fdeae4566c7667d92200b5f7b8"
+sha256 = "50111c297cc59322a0a004ed49059bffcb1ecb34665f7507a2a27af9a7032795"
 
 # Copied only once the gallery block is installed.
 [[files]]

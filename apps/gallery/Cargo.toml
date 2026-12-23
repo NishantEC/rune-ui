@@ -14,9 +14,9 @@ name = "gallery"
 path = "src/main.rs"
 
 [dependencies]
-# Rune's default features are off in the workspace (so the MPL-2.0 Ogg audio crates are not in the lock file); these are all the
-# ones Rune enables by default except `ogg-audio`. `tooling`: `--snap`, `--scene`, `--tree` in release builds too (debug builds always have them).
-rune = { workspace = true, features = ["tooling", "accessibility", "dbus", "embedded-fonts", "hunspell", "metal-backend", "svg"] }
+# Rune's default features are off in the workspace; these are the ones a Mac app needs. A missing one fails quietly: without
+# `virtual-list` a long list builds nothing, without `metal-backend` no picture is drawn. `tooling`: `--snap`, `--scene`, `--tree` in release builds too (debug builds always have them).
+rune = { workspace = true, features = ["tooling", "accessibility", "animated", "cpu-boot", "dbus", "desktop-shell", "embedded-fonts", "gif", "headless", "hunspell", "ico", "jpeg", "json", "layer-effects", "macos-backdrop", "macos-standard-menus", "metal-backend", "native-file-dialog", "partial-damage", "png", "retained-paint", "svg", "text-edit", "virtual-list", "webp"] }
 rune-kit = { workspace = true, features = ["markdown"] }
 rune-ui-style.workspace = true
 rune-ui-themes.workspace = true

@@ -12,7 +12,7 @@
 use std::rc::Rc;
 
 use rune::{El, Span, Tx, col, rich, row, text};
-use rune_kit::syntax::{SyntaxTheme, highlight};
+use rune_kit::syntax::{Highlighter, SyntaxTheme};
 use rune_ui_style::{tabular, weight};
 
 use super::agent::{PressTx, icon_button, mono, slab};
@@ -68,7 +68,7 @@ impl<S: 'static> CodeBlock<S> {
         let style = mono(t, t.ty.sm);
         let code = self.code.trim_end_matches('\n').to_owned();
         let spans: Vec<Span> = match (&self.language, self.colour) {
-            (Some(lang), true) => SyntaxTheme::from_kit(t.to_kit()).spans(&highlight(Some(lang), &code), 0),
+            (Some(lang), true) => SyntaxTheme::from_kit(t.to_kit()).spans(&Highlighter::builtin().highlight(Some(lang), &code), 0),
             _ => Vec::new(),
         };
         let mut lines = col().key(format!("{}-code", self.key)).gap(0.0);

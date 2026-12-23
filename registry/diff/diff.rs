@@ -38,7 +38,7 @@
 use std::rc::Rc;
 
 use rune::{Color, El, Icon, Span, Tx, col, el, rich, row, text};
-use rune_kit::syntax::{SyntaxTheme, highlight};
+use rune_kit::syntax::{Highlighter, SyntaxTheme};
 use rune_ui_style::{Radius, contrast, mix, over, tabular};
 
 use super::agent::{PressTx, mono, return_presses, slab};
@@ -128,7 +128,7 @@ fn colour(t: &Theme, file: &FileDiff, lang: &str) -> Vec<Vec<Span>> {
     let side = |keep: &dyn Fn(Line) -> bool| -> String { file.lines.iter().filter(|l| keep(l.0)).map(|l| l.1.as_str()).collect::<Vec<_>>().join("\n") };
     let (old_text, new_text) = (side(&|k| matches!(k, Line::Context | Line::Removed)), side(&|k| matches!(k, Line::Context | Line::Added)));
     let theme = SyntaxTheme::from_kit(t.to_kit());
-    let (old_spans, new_spans) = (theme.spans(&highlight(Some(lang), &old_text), 0), theme.spans(&highlight(Some(lang), &new_text), 0));
+    let (old_spans, new_spans) = (theme.spans(&Highlighter::builtin().highlight(Some(lang), &old_text), 0), theme.spans(&Highlighter::builtin().highlight(Some(lang), &new_text), 0));
     let (mut old_at, mut new_at) = (0usize, 0usize);
     file.lines
         .iter()
@@ -300,10 +300,10 @@ fn copy_button<S: 'static>(t: &Theme, key: &str, name: &str, icon: &'static Icon
     let face = row().key(key.to_owned()).role("button").label(name.to_owned()).help(name.to_owned()).focusable(true).size(h, h).center().radius(Radius::fit(t.radius.md, h)).round_as(t);
     let face = paint_state(face, &t.mat.ghost, Default::default()).child(glyph(icon, COPY_GLYPH, ink));
     let go = press.clone();
-    let face = face.on_press_tx(move |s: &mut S, tx: &mut Tx| go(s, tx));
+    let face = face.on_press(move |s: &mut S, tx: &mut Tx| go(s, tx));
     let slop = t.control.slop(h);
     let hit = hit_area::<S>(key, face, slop, slop, None);
-    if slop > 0.0 { hit.on_press_tx(move |s: &mut S, tx: &mut Tx| press(s, tx)) } else { hit }
+    if slop > 0.0 { hit.on_press(move |s: &mut S, tx: &mut Tx| press(s, tx)) } else { hit }
 }
 
 /// The header's name for assistive technology: the path, then the figures that are shown.

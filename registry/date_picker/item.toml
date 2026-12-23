@@ -2,14 +2,14 @@
 schema = 1
 name = "date_picker"
 title = "DatePicker"
-version = "0.6.0"
+version = "0.6.1"
 type = "component"
 group = "form"
 description = "A date in a well that opens a Calendar on the shared popup: one date or a range, focus on the chosen day, Escape and outside press close."
 
 [requires]
 style = ">=0.5.1, <0.12.0"
-rune = "53f6d36a96439d357a6f2a2560383d7b9e9ec9c2"
+rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
 
 [dependencies]
 registry = ["base", "icons", "calendar", "popup"]
@@ -20,7 +20,7 @@ stories = ["calendar"]
 [[files]]
 path = "date_picker.rs"
 target = "src/ui/date_picker.rs"
-sha256 = "d3a3fd61e30000f10d41fa7efada58dde34ecb8ef38418dda13dd2a72854499f"
+sha256 = "6bd31d62f0e934a4130acef151af6ad4e33f97d8d1aa4f7d4d6006fdd556ef1f"
 
 # Copied only once the gallery block is installed.
 [[files]]

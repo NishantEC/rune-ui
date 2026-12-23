@@ -126,7 +126,7 @@ impl<S: 'static> Menubar<S> {
                 b = b.disabled(true);
             } else {
                 let (f, first) = (on_open.clone(), firsts[i].clone());
-                b = b.on_press_tx(move |s: &mut S, tx: &mut Tx| {
+                b = b.on_press(move |s: &mut S, tx: &mut Tx| {
                     f(s, if open { None } else { Some(i) });
                     if let (false, Some(r)) = (open, &first) {
                         tx.focus_when_shown(r.clone(), true);

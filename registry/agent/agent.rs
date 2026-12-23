@@ -194,12 +194,12 @@ pub fn icon_button<S: 'static>(t: &Theme, key: &str, name: &str, icon: &'static 
     }
     let press = press.filter(|_| !disabled);
     if let Some(f) = press.clone() {
-        face = face.on_press_tx(move |s: &mut S, tx: &mut Tx| f(s, tx));
+        face = face.on_press(move |s: &mut S, tx: &mut Tx| f(s, tx));
     }
     let slop = t.control.slop(h);
     let hit = hit_area::<S>(key, face, slop, slop, None);
     match press {
-        Some(f) if slop > 0.0 => hit.on_press_tx(move |s: &mut S, tx: &mut Tx| f(s, tx)),
+        Some(f) if slop > 0.0 => hit.on_press(move |s: &mut S, tx: &mut Tx| f(s, tx)),
         _ => hit,
     }
 }

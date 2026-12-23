@@ -2,14 +2,14 @@
 schema = 1
 name = "select"
 title = "Select"
-version = "0.6.1"
+version = "0.6.2"
 type = "component"
 group = "form"
 description = "One choice of a few: a well trigger over rune-kit's listbox behaviour."
 
 [requires]
 style = ">=0.5.0, <0.12.0"
-rune = "53f6d36a96439d357a6f2a2560383d7b9e9ec9c2"
+rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
 
 [dependencies]
 registry = ["base", "icons", "popup"]
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "select.rs"
 target = "src/ui/select.rs"
-sha256 = "890998a3c96de3e56dbc61b9aa29385847494afacff0cba277ca3db3d60376b1"
+sha256 = "9643f5025fcc1d386f11b4b2e5fb47887f6ea359a3baffebb99a1fcd78cf9f6b"
 
 # Copied only once the gallery block is installed.
 [[files]]

@@ -196,7 +196,7 @@ impl<S: 'static> DatePicker<S> {
             trigger = trigger.disabled(true);
         } else if let Some(f) = self.toggle.clone() {
             let landing = Calendar::<S>::day_key(&cal_key, cal.landing());
-            trigger = trigger.on_press_tx(move |s: &mut S, tx: &mut Tx| {
+            trigger = trigger.on_press(move |s: &mut S, tx: &mut Tx| {
                 f(s);
                 tx.focus_when_shown(landing.clone(), true);
             });

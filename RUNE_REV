@@ -1,4 +1,4 @@
-53f6d36a96439d357a6f2a2560383d7b9e9ec9c2
+ab03fbb16d6923814e0661aef22d581c3004adb3
 # The Rune revision (a `dev` commit of https://github.com/anomalyco/rune) every crate here builds against. Line 1 is the pin.
-# It is the same rev, with the same [patch.crates-io] table, as the first app that uses rune-ui, so one build of Rune serves both.
+# It is the same rev as the first app that uses rune-ui, so one build of Rune serves both. It needs Rust 1.99.1 (`rust-toolchain.toml`).
 # Change it on every `rev =` line in Cargo.toml at once, then run `cargo build`, `cargo test` and `cargo clippy` before committing.

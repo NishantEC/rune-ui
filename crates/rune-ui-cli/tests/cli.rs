@@ -1,4 +1,4 @@
-//! The CLI on a scratch app: init writes the dependencies and Rune's patch table, add copies items with what they need and records them,
+//! The CLI on a scratch app: init writes the dependencies, add copies items with what they need and records them,
 //! --dry-run writes nothing, diff --check fails on drift, a file rune-ui did not write is never overwritten, the gallery brings the
 //! stories of what is installed, and update merges the registry's changes into local edits.
 
@@ -27,11 +27,11 @@ fn ok(dir: &Path, args: &[&str]) -> String {
 }
 
 #[test]
-fn init_writes_dependencies_the_patch_table_and_the_base() {
+fn init_writes_dependencies_and_the_base() {
     let d = app("init");
     ok(&d, &["init"]);
     let manifest = std::fs::read_to_string(d.join("Cargo.toml")).unwrap();
-    for k in ["rune = {", "rune-kit = {", "rune-ui-style = {", "rune-ui-themes = {", "[patch.crates-io]", "wgpu-hal = {", "accesskit_macos = {"] {
+    for k in ["rune = {", "rune-kit = {", "rune-ui-style = {", "rune-ui-themes = {"] {
         assert!(manifest.contains(k), "missing {k} in\n{manifest}");
     }
     assert!(d.join("src/ui/base.rs").exists() && d.join("src/ui/icons.rs").exists());
@@ -41,25 +41,19 @@ fn init_writes_dependencies_the_patch_table_and_the_base() {
     assert_eq!(std::fs::read_to_string(d.join("Cargo.toml")).unwrap(), manifest, "init twice changes nothing");
 }
 
-/// The table init writes is this workspace's own, at `RUNE_REV`: the crates Rune's README lists move when the pin moves.
+/// An app takes Rune at `RUNE_REV`, as this workspace does, and Rune needs no patched crates.
 #[test]
-fn init_writes_the_same_patch_table_as_this_workspace() {
+fn init_names_the_rune_of_this_workspace_and_no_patches() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let rev = std::fs::read_to_string(root.join("RUNE_REV")).unwrap().lines().next().unwrap().trim().to_owned();
     let ours = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
-    let patches = |toml: &str| -> Vec<String> {
-        toml.lines().skip_while(|l| l.trim() != "[patch.crates-io]").skip(1).take_while(|l| !l.trim_start().starts_with('['))
-            .filter(|l| l.contains(&format!("rev = \"{rev}\""))).filter_map(|l| l.split_once('=').map(|(k, _)| k.trim().to_owned())).collect()
-    };
-    let want = patches(&ours);
-    assert!(want.len() >= 5, "the workspace pins Rune's patch table at RUNE_REV: {want:?}");
-    let d = app("init-patches");
+    let d = app("init-rev");
     ok(&d, &["init"]);
-    let mut got = patches(&std::fs::read_to_string(d.join("Cargo.toml")).unwrap());
-    let mut want = want;
-    got.sort();
-    want.sort();
-    assert_eq!(got, want, "init writes every patch the workspace has, at RUNE_REV");
+    let theirs = std::fs::read_to_string(d.join("Cargo.toml")).unwrap();
+    for toml in [&ours, &theirs] {
+        assert_eq!(toml.matches(&format!("rev = \"{rev}\"")).count(), 2, "rune and rune-kit at RUNE_REV:\n{toml}");
+        assert!(!toml.contains("[patch."), "{toml}");
+    }
 }
 
 #[test]

@@ -72,7 +72,7 @@ impl<S: 'static> Collapsible<S> {
             // The fold moves everything it moves on one 200 ms tween (the content's wipe, the rows below it): a height tween. Under
             // Reduce Motion the commit lands at once.
             let (reduced, tween) = (t.reduced_motion, t.motion.enter(t.motion.base_ms));
-            trigger = trigger.on_press_tx(move |s: &mut S, tx: &mut Tx| {
+            trigger = trigger.on_press(move |s: &mut S, tx: &mut Tx| {
                 if reduced {
                     tx.instant();
                 } else {
@@ -87,7 +87,7 @@ impl<S: 'static> Collapsible<S> {
         let mut c = col().key(self.key.clone()).w_full().gap(t.space.at(1.0)).child(trigger);
         if self.open {
             let content = col().key(format!("{}-content", self.key)).w_full().pl(t.space.at(7.0)).pr(t.space.at(1.5)).pb(t.space.at(2.0)).gap(t.space.at(2.0)).children(self.body);
-            // The content is wiped open from its top as the layout below it moves down on the same curve (see `on_press_tx` above), a
+            // The content is wiped open from its top as the layout below it moves down on the same curve (see `on_press` above), a
             // height tween; under Reduce Motion it is there, or gone, at once.
             let tween = t.motion.enter(t.motion.base_ms);
             c = c.child(if t.reduced_motion { content.transition(Transition::none()) } else { content.transition(Transition::reveal(Edge::Bottom).hold_layout()).transition_motion(tween, tween) });

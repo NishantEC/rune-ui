@@ -12,7 +12,8 @@ fn tree(item: &str, dark: bool) -> Value {
     s.g.scroll = false;
     let mut rt = Runtime::new(s, view, (1320.0, 6000.0), Env { system_dark: dark, scale: 1.0 });
     rt.frame(0.0);
-    rt.accessibility_json()
+    // As serde's value: Rune has a JSON type of its own.
+    serde_json::from_str(&rt.accessibility_json().to_string()).unwrap()
 }
 
 fn unnamed_buttons(v: &Value, path: &str, out: &mut Vec<String>) {

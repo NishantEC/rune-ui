@@ -218,8 +218,8 @@ impl<S: 'static> Conversation<S> {
             let face = paint_state(row().key(format!("{}-jump", self.key)).role("button").label("Jump to latest").focusable(true).h(h).pl(t.space.at(2.5)).pr(t.space.at(3.0)).gap(t.space.at(1.5)).center().radius(h / 2.0), &t.mat.raised, Default::default())
                 .child(glyph(&icons::ARROW_DOWN, t.control.icon_sm, t.ink_muted()))
                 .child(text("Jump to latest").font(weight(t.ty.sm, t.ty.medium)).color(t.ink()).a11y_hidden())
-                .on_press_tx(move |_: &mut S, tx: &mut Tx| tx.scroll_to_bottom(target.clone()));
-            let hit = hit_area::<S>(&format!("{}-jump", self.key), face, 0.0, t.control.slop(h), None).on_press_tx(move |_: &mut S, tx: &mut Tx| tx.scroll_to_bottom(again.clone()));
+                .on_press(move |_: &mut S, tx: &mut Tx| tx.scroll_to_bottom(target.clone()));
+            let hit = hit_area::<S>(&format!("{}-jump", self.key), face, 0.0, t.control.slop(h), None).on_press(move |_: &mut S, tx: &mut Tx| tx.scroll_to_bottom(again.clone()));
             frame = frame.child(row().pin(Some(0.0), None, Some(0.0), Some(t.space.at(4.0))).justify_center().child(hit));
         }
         frame.round_as(t)

@@ -74,6 +74,11 @@ fn texts_in(rt: &Runtime<App>, key: &str) -> Vec<String> {
 }
 
 /// A node of the accessibility tree by key.
+/// The accessibility tree as serde's value (Rune has a JSON type of its own).
+fn tree_of(rt: &Runtime<App>) -> serde_json::Value {
+    serde_json::from_str(&rt.accessibility_json().to_string()).unwrap()
+}
+
 fn ax(v: &serde_json::Value, key: &str) -> Option<serde_json::Value> {
     if v["key"].as_str() == Some(key) {
         return Some(v.clone());
@@ -261,7 +266,7 @@ fn a_run_card_shows_only_the_facts_it_was_given() {
 #[test]
 fn sidebar_rows_lead_with_a_mark_and_read_as_a_list() {
     let mut rt = item("sidebar");
-    let tree = rt.accessibility_json();
+    let tree = tree_of(&rt);
     let row = ax(&tree, "sidebar-t2").expect("the row in the tree");
     assert_eq!((row["role"].as_str(), row["position"].as_u64()), (Some("list-box-option"), Some(2)), "an option, second: {row}");
     assert_eq!(ax(&tree, "sidebar-tasks-list-0").expect("the list in the tree")["setSize"].as_u64(), Some(4), "of four");

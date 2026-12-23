@@ -62,6 +62,7 @@ fn a_dialog_fades_in_and_grows_from_098_over_200ms_and_leaves_quicker() {
     assert!(opacity(&rt, "dialog-demo-scrim") < 0.6, "the scrim fades with it");
     let arrive = until(&mut rt, |rt| opacity(rt, "dialog-demo-dialog") > 0.995);
     assert!((150.0..=230.0).contains(&arrive), "arrives in about 200 ms: {arrive}");
+    settle(&mut rt);
     assert_eq!(rt.presented("dialog-demo-dialog").unwrap().0[2], 440.0, "and rests at its size");
     escape(&mut rt);
     let leave = until(&mut rt, |rt| rt.presented("dialog-demo-dialog").is_none());
@@ -130,6 +131,7 @@ fn floating(item_name: &str, trigger: &str, surface: &str) {
     let (first, o) = (rt.presented(surface).unwrap_or_else(|| panic!("{surface} is not mounted")).0, opacity(&rt, surface));
     assert!(o > 0.0 && o < 0.75, "{surface} starts faded: {o}");
     let arrive = until(&mut rt, |rt| opacity(rt, surface) > 0.995);
+    settle(&mut rt);
     let rest = rt.presented(surface).unwrap().0;
     assert!((100.0..=190.0).contains(&arrive), "{surface} arrives in about 150 ms: {arrive}");
     assert!(first[2] < rest[2] && first[2] > rest[2] * 0.97, "{surface} grows from 0.98, not 0.97 or 0.9: {} of {}", first[2], rest[2]);

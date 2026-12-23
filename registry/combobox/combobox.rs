@@ -139,7 +139,7 @@ impl<'a, S: 'static> Combobox<'a, S> {
         trigger = trigger.child(text(words).font(t.ty.base).color(ink).grow(1.0).truncate().min_w(0.0).a11y_hidden()).child(glyph(&icons::CHEVRON_UP_DOWN, t.control.icon, t.ink_muted()));
         if let Some(f) = self.toggle.clone() {
             let input = format!("{}-input", self.key);
-            trigger = trigger.on_press_tx(move |s: &mut S, tx: &mut Tx| {
+            trigger = trigger.on_press(move |s: &mut S, tx: &mut Tx| {
                 f(s);
                 tx.focus_when_shown(input.clone(), true);
             });

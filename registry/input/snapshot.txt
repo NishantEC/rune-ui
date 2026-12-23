@@ -17,8 +17,8 @@ input-clear group 244 250 220 36
 input-clear-input textbox 258 258 166 20
 input-clear-clear button 432 259 18 18
 input-search group 488 250 220 36
-input-search-input textbox 526 258 138 20
-input-search-suffix text 672 258 22 20
+input-search-input textbox 526 258 139 20
+input-search-suffix text 673 258 21 20
 input-search-full group 0 334 220 36
 input-search-full-input textbox 38 342 142 20
 input-search-full-clear button 188 343 18 18
@@ -49,8 +49,8 @@ editor-corners-1 button 1099 174 63 32
 editor-font radiogroup 1000 250 260 32
 editor-font-inter button 1000 250 52 32
 editor-font-system button 1056 250 69 32
-editor-font-serif button 1129 250 51 32
-editor-font-mono button 1184 250 56 32
+editor-font-serif button 1130 250 51 32
+editor-font-mono button 1185 250 56 32
 editor-type slider 1000 326 208 20
 editor-type-thumb group 1072 328 16 16
 editor-density radiogroup 1000 390 260 32

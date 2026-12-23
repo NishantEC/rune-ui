@@ -103,7 +103,6 @@ until `item.toml` is updated (`rune-ui registry hash`).
 
 - `rune-ui-style` and `rune-ui-themes` are dependencies (git, pinned by tag once published; a path while local).
 - Components are copied in by the CLI, which records each file's version and hash in `rune-ui.lock`.
-- `rune-ui init` writes Rune's `[patch.crates-io]` table, because Cargo does not inherit a dependency's patches.
 - Rune is pinned to one rev everywhere. Bumping it is a release of rune-ui.
 
 ## Tests

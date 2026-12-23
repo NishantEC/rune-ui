@@ -4,7 +4,7 @@ rune-ui does for Rune what Tailwind and shadcn/ui do for React. You get a style 
 
 **See every component, in light and dark: https://www.nishantg.com/project/rune-ui** (a short address, `rune-ui.nishantg.com`, is coming).
 
-MIT licensed. Rune is pinned to `53f6d36a` (a `dev` commit of 2026-11-25; see `RUNE_REV`). Rune has no releases, so every rune-ui
+MIT licensed. Rune is pinned to `ab03fbb1` (a `dev` commit of 2026-12-22, which needs Rust 1.99.1; see `RUNE_REV`). Rune has no releases, so every rune-ui
 release names the one Rune rev it was built and tested against, and an app uses that same rev.
 
 ## The layers
@@ -23,7 +23,7 @@ release names the one Rune rev it was built and tested against, and an app uses 
 ## Use it in an app
 
 ```sh
-cargo run -p rune-ui-cli -- init --app ../my-app          # deps, Rune's [patch.crates-io] table, src/ui/{base,icons}.rs, rune-ui.lock
+cargo run -p rune-ui-cli -- init --app ../my-app          # deps, src/ui/{base,icons}.rs, rune-ui.lock
 cargo run -p rune-ui-cli -- add button select dialog --app ../my-app
 cargo run -p rune-ui-cli -- diff --check --app ../my-app  # CI: exit 1 if a copy drifted from rune-ui.lock
 ```
@@ -60,7 +60,7 @@ Rune's own (`El::help`) and need no layer.
 
 | Command | What it does |
 | --- | --- |
-| `rune-ui init [--source <repo> \| --git <url> --tag <tag>] [--dry-run]` | Adds `rune`, `rune-kit`, `rune-ui-style` and `rune-ui-themes`, plus Rune's patch table, which Cargo does not inherit. Copies `base` and `icons`, then writes the lock. |
+| `rune-ui init [--source <repo> \| --git <url> --tag <tag>] [--dry-run]` | Adds `rune`, `rune-kit`, `rune-ui-style` and `rune-ui-themes`. Copies `base` and `icons`, then writes the lock. |
 | `rune-ui add <item>... [--dry-run] [--force]` | Copies the items and everything they need into `src/ui/` and regenerates `src/ui/mod.rs`. It never overwrites a file it did not write, or one you changed, unless you pass `--force`. Two items writing the same path is an error. |
 | `rune-ui list` | Lists every item, with its version, type and group, and the status of your copy: ok, changed, or has an update. |
 | `rune-ui diff [<item>...] [--check]` | Shows a unified diff between the registry and your copy. With `--check`, exits 1 on drift. |
@@ -87,25 +87,22 @@ rune-ui-style = { git = "https://github.com/NishantEC/rune-ui", tag = "vX.Y.Z" }
 
 ### Moving an app to a new Rune
 
-The app and rune-ui must build against the same Rune rev, with the same patch table. When a rune-ui release moves the pin (0.7.0
-moved it from `bc05f817` to `53f6d36a`):
+The app and rune-ui must build against the same Rune rev. When a rune-ui release moves the pin (0.18.0 moved it from `53f6d36a` to
+`ab03fbb1`):
 
-1. In the app's `Cargo.toml`, change the `rev =` on `rune` and `rune-kit` to the one in rune-ui's `RUNE_REV`.
-2. Replace the app's `[patch.crates-io]` table with rune-ui's (its root `Cargo.toml`), every line at the same rev. At `53f6d36a` it has
-   eight crates: `winit`, `sctk-adwaita`, `parley_engine`, `wgpu-hal`, `naga`, `accesskit_windows`, `accesskit_macos` and
-   `accesskit_atspi_common`. `rune-ui init` adds missing lines but never rewrites a line that is there, so edit the existing ones.
-3. Move `rune-ui-style` and `rune-ui-themes` to the new tag (`tag = "v0.8.0"`; 0.8.0 keeps the `53f6d36a` pin).
-4. Run `cargo build`. If Cargo warns that a patch "was not used in the crate graph" (or `Cargo.lock` lists it under
-   `[[patch.unused]]`), the lock picked a newer crates.io release than Rune's vendored copy; lock it back:
-   `cargo update -p naga@30.0.2 --precise 30.0.1`, and the same for `wgpu`, `wgpu-core`, `wgpu-types`, `wgpu-naga-bridge`,
-   `naga-types`, `wgpu-core-deps-apple` and `wgpu-core-deps-windows-linux-android` (30.0.1 is what Rune's own lock tests).
+1. In the app's `Cargo.toml`, change the `rev =` on `rune` and `rune-kit` to the one in rune-ui's `RUNE_REV`, and use the Rust version in
+   its `rust-toolchain.toml`.
+2. Remove the app's `[patch.crates-io]` table: Rune patches nothing any more.
+3. If the app names Rune's features, compare them with the gallery's: much of what was always there is a feature now (`virtual-list`,
+   `text-edit`, `layer-effects`, `retained-paint`, `macos-standard-menus`, `headless` for tests), and a missing one fails quietly.
+4. Move `rune-ui-style` and `rune-ui-themes` to the new tag, then `cargo build`.
 5. Run `rune-ui update` to merge the registry's changes into your copies, then `rune-ui diff --check`, `cargo test` and a look at
    the app.
 
-What changed for apps at `53f6d36a`, with no code change on rune-ui's side: inline code in Markdown (Response, the chat block) is now
-drawn in the system monospaced face (Rune's mono slot now defaults to `ui-monospace`; before it fell back to the body font), the
-streaming caret glyph comes from a different fallback font and sits shorter, and the soft shadow along Sheet and Drawer panel edges
-differs by a few levels. Everything else in the gallery draws pixel for pixel as it did.
+What changes in an app's own code at `ab03fbb1`: `on_press_tx` is `on_press`; `WindowOptions` is made with setters;
+`syntax::builtin` is `Highlighter::builtin().highlight(..)`, and `lang_for_path` says `auto` for a kind of file it does not know;
+`Prefs` takes plain values and Rune's own JSON, no longer serde's types. An element of no height at all whose padding is taken back
+by negative margins no longer counts as nothing: give it a sliver of height.
 
 ## The gallery
 
@@ -326,17 +323,15 @@ now requires `>=<its minimum>, <0.12.0`.
 
 ## Licences
 
-rune-ui is MIT. Through Rune, an app also gets permissive crates (MIT, Apache-2.0, Zlib, BSD, ISC, Unicode, Unlicense) and, with Rune's
-default features, two MPL-2.0 crates, `symphonia` and `opuscule` (Rune's Ogg audio decoders), which arrive through the `ogg-audio`
-feature. From 0.10.0 rune-ui's own lock file has neither: the workspace depends on Rune with `default-features = false` and the
-gallery names every default feature except `ogg-audio` (`accessibility`, `dbus`, `embedded-fonts`, `hunspell`, `metal-backend`, `svg`);
-nothing else is lost (the other defaults only re-enable those). An app drops them the same way:
+rune-ui is MIT. Through Rune, an app also gets permissive crates (MIT, Apache-2.0, Zlib, BSD, ISC, Unicode, Unlicense). The workspace
+takes Rune with `default-features = false`, and the gallery names the features a Mac app needs (`apps/gallery/Cargo.toml`). An app that
+wants less than Rune's defaults does the same:
 
 ```toml
-rune = { git = "https://github.com/anomalyco/rune", rev = "53f6d36a96439d357a6f2a2560383d7b9e9ec9c2", default-features = false, features = ["accessibility", "dbus", "embedded-fonts", "hunspell", "metal-backend", "svg"] }
+rune = { git = "https://github.com/anomalyco/rune", rev = "ab03fbb16d6923814e0661aef22d581c3004adb3", default-features = false, features = ["accessibility", "desktop-shell", "embedded-fonts", "layer-effects", "macos-standard-menus", "metal-backend", "partial-damage", "retained-paint", "svg", "text-edit", "virtual-list"] }
 ```
 
-Cargo unifies features, so an app that keeps Rune's defaults (what `rune-ui init` writes) still builds them. Fonts are OFL 1.1 (each
+Cargo unifies features, so any other crate that keeps Rune's defaults turns them all on. Fonts are OFL 1.1 (each
 font item carries its licence).
 
 ## Agent set

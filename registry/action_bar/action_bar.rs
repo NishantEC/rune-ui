@@ -114,9 +114,9 @@ impl<S: 'static> ActionBar<S> {
             let h = t.control.sm;
             let face = row().key(format!("{k}-clear")).role("button").label("Clear selection").help("Clear selection (Escape)").focusable(true).size(h, h).center().radius(Radius::fit(t.radius.md, h)).round_as(t);
             let g = go.clone();
-            let face = paint_state(face, &t.mat.ghost, States::default()).child(glyph(&icons::CLOSE, t.control.icon, t.ink_muted())).on_press_tx(move |s: &mut S, tx: &mut Tx| g(s, tx));
+            let face = paint_state(face, &t.mat.ghost, States::default()).child(glyph(&icons::CLOSE, t.control.icon, t.ink_muted())).on_press(move |s: &mut S, tx: &mut Tx| g(s, tx));
             let slop = t.control.slop(h);
-            bar = bar.child(line()).child(hit_area::<S>(&format!("{k}-clear"), face, slop, slop, None).on_press_tx(move |s: &mut S, tx: &mut Tx| go(s, tx)));
+            bar = bar.child(line()).child(hit_area::<S>(&format!("{k}-clear"), face, slop, slop, None).on_press(move |s: &mut S, tx: &mut Tx| go(s, tx)));
         }
         bar = bar.on_key(move |s: &mut S, ev: &KeyEvent, tx: &mut Tx| {
             if ev.key != Key::Escape {

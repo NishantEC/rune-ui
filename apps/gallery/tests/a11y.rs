@@ -8,7 +8,8 @@ fn every_item_meets_its_accessibility_check() {
     let mut failures = Vec::new();
     for (item, checks) in gallery::A11Y {
         for dark in [false, true] {
-            let els = common::elements(item, dark);
+            let rt = common::page(item, dark);
+            let els = rt.elements();
             for (key, role) in *checks {
                 match els.iter().find(|e| e.key.as_deref() == Some(*key)) {
                     None => failures.push(format!("{item}: no element keyed {key}")),
@@ -17,7 +18,9 @@ fn every_item_meets_its_accessibility_check() {
                 }
             }
             for e in els.iter().filter(|e| e.focusable) {
-                if e.label.as_deref().is_none_or(|l| l.trim().is_empty()) && e.text.as_deref().is_none_or(|l| l.trim().is_empty()) {
+                // The list of elements leaves a password field's name out; what is heard is in the accessibility tree.
+                let heard = || e.key.as_deref().and_then(|k| common::spoken(&rt, k)).is_some_and(|n| !n.trim().is_empty());
+                if e.label.as_deref().is_none_or(|l| l.trim().is_empty()) && e.text.as_deref().is_none_or(|l| l.trim().is_empty()) && !heard() {
                     failures.push(format!("{item}: focusable {} ({}) has no name", e.key.as_deref().unwrap_or(&e.path), e.role));
                 }
             }

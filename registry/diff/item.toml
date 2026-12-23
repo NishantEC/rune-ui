@@ -2,14 +2,14 @@
 schema = 1
 name = "diff"
 title = "Diff"
-version = "0.13.2"
+version = "0.13.3"
 type = "component"
 group = "agent"
 description = "A unified diff per file: a folding header with the path and +n \u2212n, added and removed lines on their washes."
 
 [requires]
 style = ">=0.6.0, <0.12.0"
-rune = "53f6d36a96439d357a6f2a2560383d7b9e9ec9c2"
+rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
 
 [dependencies]
 registry = ["base", "icons", "agent"]
@@ -20,7 +20,7 @@ stories = ["button"]
 [[files]]
 path = "diff.rs"
 target = "src/ui/diff.rs"
-sha256 = "acffb8346f764841a0cf894651f01a9ccee46dd5db1544e53940716697b2bab8"
+sha256 = "e969cee62dd6aa2394e70b76bb8cf714cd0e26ad8edff6fd75b83d9fe6becde3"
 
 # Copied only once the gallery block is installed.
 [[files]]

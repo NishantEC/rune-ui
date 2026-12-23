@@ -280,7 +280,7 @@ impl<S: 'static> Popup<S> {
                             Some((_, set)) => opens(e, &key, open, set.clone(), t),
                             None => {
                                 let (close, f, g) = (close.clone(), r.press.clone(), r.press_tx.clone());
-                                e.on_press_tx(move |s: &mut S, tx: &mut Tx| {
+                                e.on_press(move |s: &mut S, tx: &mut Tx| {
                                     if let Some(f) = &f {
                                         f(s);
                                     }

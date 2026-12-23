@@ -2,14 +2,14 @@
 schema = 1
 name = "tabs"
 title = "Tabs"
-version = "0.13.0"
+version = "0.13.1"
 type = "component"
 group = "structure"
 description = "Views of one place (and, as Document, the open threads of a workspace as a fused-chip strip): a line under the chosen tab, a contained well or a compact pane header; keys, closable tabs and a More menu for tabs that do not fit."
 
 [requires]
 style = ">=0.5.0, <0.12.0"
-rune = "53f6d36a96439d357a6f2a2560383d7b9e9ec9c2"
+rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
 
 [dependencies]
 registry = ["base", "icons", "popup", "reorder"]

@@ -136,7 +136,7 @@ impl<'a, S: 'static> Select<'a, S> {
             // Opening puts the keyboard on the current choice, showing it, so the first Down moves on from it (as Radix does).
             let at = self.current.as_deref().and_then(|c| self.options.iter().position(|o| o == c)).unwrap_or(0);
             let row_key = format!("{}-item{}", self.key, at + 1);
-            trigger = trigger.on_press_tx(move |s: &mut S, tx: &mut rune::Tx| {
+            trigger = trigger.on_press(move |s: &mut S, tx: &mut rune::Tx| {
                 f(s);
                 tx.focus_when_shown(row_key.clone(), true);
             });

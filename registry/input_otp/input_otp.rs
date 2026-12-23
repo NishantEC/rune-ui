@@ -155,7 +155,7 @@ impl<'a, S: 'static> InputOtp<'a, S> {
                 if !self.disabled {
                     // A press on a slot puts the caret there (the first empty slot at most) and focuses the field.
                     let (acc, input, slot_at) = (self.access.clone(), format!("{k}-input"), i);
-                    slot = slot.on_press_tx(move |s: &mut S, tx: &mut Tx| {
+                    slot = slot.on_press(move |s: &mut S, tx: &mut Tx| {
                         let e = acc(s);
                         let to = slot_at.min(e.text.chars().count());
                         let b = byte_at(&e.text, to);

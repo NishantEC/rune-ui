@@ -81,6 +81,11 @@ fn has<S: 'static>(rt: &Runtime<S>, key: &str) -> bool {
 }
 
 /// A node of the accessibility tree by key.
+/// The accessibility tree as serde's value (Rune has a JSON type of its own).
+fn tree_of(rt: &Runtime<App>) -> serde_json::Value {
+    serde_json::from_str(&rt.accessibility_json().to_string()).unwrap()
+}
+
 fn ax(v: &serde_json::Value, key: &str) -> Option<serde_json::Value> {
     if v["key"].as_str() == Some(key) {
         return Some(v.clone());
@@ -97,7 +102,7 @@ fn closable(rt: &Runtime<App>) -> Vec<String> {
 #[test]
 fn tabs_have_their_roles_say_which_is_chosen_and_label_the_panel_by_it() {
     let rt = item("tabs");
-    let tree = rt.accessibility_json();
+    let tree = tree_of(&rt);
     assert_eq!(ax(&tree, "tabs-line").unwrap()["role"].as_str(), Some("tab-list"));
     let t0 = ax(&tree, "tabs-line-0").unwrap().to_string();
     let t1 = ax(&tree, "tabs-line-1").unwrap().to_string();
@@ -247,7 +252,7 @@ fn split_handles_drag_inside_their_least_and_most_and_the_regions_follow() {
 #[test]
 fn a_split_handle_is_a_named_separator_with_its_width_and_moves_by_keys() {
     let mut rt = item("split");
-    let tree = rt.accessibility_json();
+    let tree = tree_of(&rt);
     let h = ax(&tree, "split-demo-handle-left").unwrap();
     assert_eq!(h["role"].as_str(), Some("splitter"), "{h}");
     assert!(h.to_string().contains("Resize sidebar") && h.to_string().contains("120"), "named, with its width as its value: {h}");
@@ -283,7 +288,7 @@ fn a_double_click_resets_a_split_region_and_a_collapsible_one_collapses_and_open
     assert!(rt.state.g.flag("split-side-hidden"), "collapsed");
     assert!(!has(&rt, "split-demo-left"), "the region is gone");
     assert!(has(&rt, "split-demo-handle-left"), "its handle stays at the edge");
-    assert!(ax(&rt.accessibility_json(), "split-demo-handle-left").unwrap().to_string().contains("Collapsed"));
+    assert!(ax(&tree_of(&rt), "split-demo-handle-left").unwrap().to_string().contains("Collapsed"));
     // Open it again by dragging from the edge.
     drag_x(&mut rt, "split-demo-handle-left", 100.0);
     assert!(!rt.state.g.flag("split-side-hidden"), "opened");
@@ -365,7 +370,7 @@ fn a_toast_shows_at_the_bottom_trailing_edge_is_announced_politely_and_goes_by_i
     let t = rune_ui_themes::theme(false);
     assert!((r[0] + r[2] - (W - t.space.at(4.0))).abs() < 1.5, "its right edge is a margin from the window's: {r:?}");
     assert!((r[1] + r[3] - (H - t.space.at(4.0))).abs() < 1.5, "its bottom too: {r:?}");
-    let node = ax(&rt.accessibility_json(), "toasts-1").unwrap();
+    let node = ax(&tree_of(&rt), "toasts-1").unwrap();
     assert!(node.to_string().contains("polite"), "a polite live region: {node}");
     assert_eq!(node["role"].as_str(), Some("status"));
     pass(&mut rt, 10.0);
@@ -514,7 +519,7 @@ fn a_row_has_a_lead_a_title_over_a_second_line_a_hint_and_says_its_place() {
     assert_eq!(row[3], t.metrics.row + t.space.at(4.0), "two lines are the row height plus 16");
     let texts = titles(&rt, "command-fuzzy-t1");
     assert!(texts.contains(&"acme-web · Working".to_owned()) && texts.contains(&"2m".to_owned()), "second line and hint: {texts:?}");
-    let node = ax(&rt.accessibility_json(), "command-fuzzy-t1").unwrap().to_string();
+    let node = ax(&tree_of(&rt), "command-fuzzy-t1").unwrap().to_string();
     assert!(node.contains("Fix the login redirect") && node.contains("acme-web · Working") && node.contains("\"position\":1"), "named, described and placed: {node}");
     assert_eq!(info(&rt, "command-fuzzy-t1").role, "option");
     // One-line rows keep the old height.
@@ -526,7 +531,7 @@ fn recents_come_first_once_and_sections_are_groups_with_headings() {
     let rt = item("command");
     assert!(drawn(&rt, "command-recent-t2")[1] < drawn(&rt, "command-recent-settings")[1], "in the order given");
     assert!(drawn(&rt, "command-recent-settings")[1] < drawn(&rt, "command-recent-new")[1], "before the rest");
-    let tree = rt.accessibility_json().to_string();
+    let tree = tree_of(&rt).to_string();
     assert!(tree.contains("\"name\":\"Recent\""), "a Recent heading: {}", &tree[..tree.len().min(200)]);
     let n = rt.elements().iter().filter(|e| e.key.as_deref() == Some("command-recent-t2")).count();
     assert_eq!(n, 1, "an item is not drawn twice");
@@ -598,7 +603,7 @@ fn a_thread_row_has_an_element_for_its_second_line_a_bold_unread_title_and_the_d
     assert!(word.rect[1] >= title.rect[1] + title.rect[3] - 1.0, "the second line is under the title");
     assert_ne!(word.text_color, rest.text_color, "the state word has its own ink");
     assert!(rest.rect[0] > word.rect[0] + word.rect[2], "and the quiet words follow it");
-    let node = ax(&rt.accessibility_json(), "sidebar-th1").unwrap().to_string();
+    let node = ax(&tree_of(&rt), "sidebar-th1").unwrap().to_string();
     assert!(node.contains("Needs you") && node.contains("Unread"), "assistive technology reads the state and Unread: {node}");
     // A compact theme gives a shorter row: 30 and 16.
     let rt = scene("item-sidebar-compact", false);
@@ -666,7 +671,7 @@ fn a_mono_textarea_sets_its_text_in_a_monospaced_face_a_little_smaller_than_the_
 #[test]
 fn kbd_draws_modifier_glyphs_as_icons_one_cap_each_and_speaks_them() {
     let rt = item("kbd");
-    let run = ax(&rt.accessibility_json(), "kbd-glyph-run").unwrap();
+    let run = ax(&tree_of(&rt), "kbd-glyph-run").unwrap();
     assert!(run.to_string().contains("Shift Command P"), "spoken: {run}");
     assert_eq!(titles(&rt, "kbd-glyph-run"), vec!["P".to_owned()], "only the letter is text: the two modifiers are icons");
     let caps = |key: &str| rt.elements().into_iter().filter(|e| e.parent.is_some() && e.rect[3] == 20.0 && e.rect[0] >= drawn(&rt, key)[0] && e.rect[0] + e.rect[2] <= drawn(&rt, key)[0] + drawn(&rt, key)[2] + 0.5 && e.rect[1] >= drawn(&rt, key)[1] - 0.5 && e.rect[1] < drawn(&rt, key)[1] + 20.0).count();

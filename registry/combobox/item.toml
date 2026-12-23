@@ -2,14 +2,14 @@
 schema = 1
 name = "combobox"
 title = "Combobox"
-version = "0.6.1"
+version = "0.6.2"
 type = "component"
 group = "form"
 description = "One choice of many with a search: rune-kit's combobox behaviour in our look."
 
 [requires]
 style = ">=0.5.0, <0.12.0"
-rune = "53f6d36a96439d357a6f2a2560383d7b9e9ec9c2"
+rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
 
 [dependencies]
 registry = ["base", "icons", "popup"]
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "combobox.rs"
 target = "src/ui/combobox.rs"
-sha256 = "6a1fa124c756b6ee3adedcc5ccc09278c39ee61e01b5bf720308cffbd052e906"
+sha256 = "012f430b0a5a9d4deda713e41243095934a8ef7260e5b925f9f73b3c68f70560"
 
 # Copied only once the gallery block is installed.
 [[files]]
