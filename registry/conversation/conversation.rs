@@ -1,4 +1,4 @@
-//! rune-ui registry: conversation 0.11.0 Copied into your app by `rune-ui add conversation`; yours to change.
+//! rune-ui registry: conversation 0.12.0 Copied into your app by `rune-ui add conversation`; yours to change.
 //!
 //! The scroll area a chat lives in. It stays pinned to the newest content while the reader is at the bottom (Rune's
 //! `ScrollSpec::stick_bottom`), lets go as soon as they scroll up, and then shows a raised "Jump to latest" pill over its bottom edge that
@@ -23,7 +23,7 @@ use std::rc::Rc;
 use rune::{El, GrowthSpec, Tx, col, el, row, text};
 use rune_ui_style::weight;
 
-use super::base::{Shape, Theme, glyph, hit_area, paint_state};
+use super::base::{Shape, Theme, bar, glyph, hit_area, paint_state};
 use super::icons;
 
 /// Between turns, in grid steps: 20 points at the default spacing (Message's `TURN_GAP`; nothing in a conversation sits further apart).
@@ -207,7 +207,7 @@ impl<S: 'static> Conversation<S> {
         if let Some(f) = self.report {
             scroll = scroll.on_at_bottom(move |s: &mut S, at: bool| f(s, at));
         }
-        let mut frame = el().key(self.key.clone()).w_full().child(scroll);
+        let mut frame = el().key(self.key.clone()).w_full().child(bar(t, scroll));
         frame = match self.height {
             Some(h) => frame.h(h),
             None => frame.h_full(),

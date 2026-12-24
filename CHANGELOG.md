@@ -2,7 +2,20 @@
 
 The README's release sections (`0.9.0: what the first app needed`, `0.10.0: closing the gaps`, `0.11.0: the window around a
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
-one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.17.0 keep `53f6d36a`; 0.18.0 moves to `ab03fbb1`.
+one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.17.0 keep `53f6d36a`; 0.18.0 and 0.19.0 use `ab03fbb1`.
+
+## 0.19.0 (2026-12-24)
+
+One scroll bar, wherever something scrolls.
+
+- **Base** 0.10.0: `bar(t, viewport)`, `bar_x` (sideways) and `bars` (both) put a thin scroll bar over what scrolls, in one look (`bar_style`).
+  It follows the system's "Show scroll bars", widens under the pointer, can be dragged, and a press on its track pages. On a phone or a
+  tablet it shows while something scrolls, a finger takes hold of the thumb, and it goes when it is let go; `fingers(true)` asks for that
+  elsewhere (a phone's screen drawn at a desk).
+- It is on **Conversation** 0.12.0, **ScrollArea** 0.6.0, **Dialog** 0.14.0, **Sheet** 0.13.0, **Popup** 0.13.0 (and so every menu and
+  select), **Combobox** 0.7.0, **Command** 0.13.0, **ModelSelector** 0.7.0, **DataTable** 0.9.0, **Tree** 0.9.0, **CodeBlock** 0.9.0,
+  **Terminal** 0.9.0, **Diff** 0.14.0, the agent set's `pre` (**Agent** 0.11.0), and the wide tables and code of **Response** 0.12.0.
+- Upgrading: what scrolls now stands in a holder of its own, keyed `<its key>-scroll-area`. The viewport keeps its key and its place.
 
 ## 0.18.0 (2026-12-23)
 

@@ -1,9 +1,14 @@
-//! rune-ui registry: base 0.9.0 What every component shares: the press type, size metrics, the 40 point hit area, a glyph, the
-//! spinner, the words beside a control, and `paint` re-exported from the style layer. `rune-ui init` copies it; yours to change.
+//! rune-ui registry: base 0.10.0 What every component shares: the press type, size metrics, the 40 point hit area, a glyph, the
+//! spinner, the words beside a control, the scroll bar, and `paint` re-exported from the style layer. `rune-ui init` copies it; yours to change.
 
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
+use std::time::Duration;
 
-use rune::{Color, El, Icon, LoopSpec, TextStyle, col, el, icon, row, text};
+use rune::present::ScrollChromeDriver;
+use rune::{Anim, Color, Drag, El, Icon, Live, LoopSpec, Phase, ScrollPos, Spring, TextStyle, Tx, col, el, icon, row, text};
+use rune_kit::{ScrollBar, ScrollBarStyle};
 pub use rune_ui_style::{ButtonVariant, Corners, Delta, Material, Parts, Recipe, Size, State, States, Theme, Tint, Tone, paint, paint_state, recipes, resolve};
 
 use super::icons;
@@ -136,6 +141,194 @@ pub fn words(t: &Theme, label: &str, help: Option<&str>) -> El {
         c = c.child(text(h.to_owned()).font(t.ty.sm).color(t.ink_muted()).wrap().max_w(320.0).a11y_hidden());
     }
     c
+}
+
+thread_local! {
+    static FINGERS: Cell<bool> = const { Cell::new(cfg!(any(target_os = "ios", target_os = "android"))) };
+}
+
+/// Whether fingers are what presses here, as on a phone or a tablet: scroll bars are then thinner, wider to take hold of, and never wait
+/// for a pointer to leave. True on those systems by itself; an app that draws a phone's screen elsewhere says so.
+pub fn fingers(on: bool) {
+    FINGERS.set(on);
+}
+
+/// The one look of a scroll bar: a thin pill over the content's end edge. It follows the system's "Show scroll bars": where bars are
+/// overlaid it comes while something scrolls, or with the pointer at that edge, and fades again; where they are always shown it stays
+/// while there is something to scroll. Under the pointer it widens; it can be dragged, and a press on its track pages.
+pub fn bar_style(t: &Theme) -> ScrollBarStyle {
+    let [rest, over] = bar_inks(t);
+    ScrollBarStyle::from_kit(t.to_kit()).thumb(rest).thumb_hover(over).thumb_press(over).min_thumb(28.0).width(5.0).hover_width(8.0).track_inset(3.0)
+}
+
+fn bar_inks(t: &Theme) -> [Color; 2] {
+    [t.ink().alpha(0.24), t.ink().alpha(0.46)]
+}
+
+/// `viewport`, something that scrolls down, with the scroll bar over its end edge. Call it last: what it returns stands in the layout
+/// where the viewport would have stood, and the viewport keeps its key.
+#[track_caller]
+pub fn bar(t: &Theme, viewport: El) -> El {
+    if FINGERS.get() { finger_bars(t, viewport, &[1]) } else { viewport.scroll_bar_styled(bar_style(t)) }
+}
+
+/// The same for what scrolls sideways, along its bottom edge.
+#[track_caller]
+pub fn bar_x(t: &Theme, viewport: El) -> El {
+    if FINGERS.get() { finger_bars(t, viewport, &[0]) } else { viewport.scroll_bar_styled(bar_style(t).horizontal()) }
+}
+
+/// Both, for what scrolls down and sideways.
+#[track_caller]
+pub fn bars(t: &Theme, viewport: El) -> El {
+    if FINGERS.get() { finger_bars(t, viewport, &[1, 0]) } else { viewport.scroll_bars_xy_styled(bar_style(t), bar_style(t).horizontal()) }
+}
+
+/// How long a finger's bar stays after the last scroll or after it was let go.
+const STAYS: Duration = Duration::from_millis(900);
+/// How wide the part is that a finger takes hold of, and how short it gets.
+const HOLD_W: f32 = 24.0;
+const HOLD_L: f32 = 44.0;
+
+/// A finger's scroll bar along one axis (0 sideways, 1 down). All of it runs on live values: scrolling never rebuilds the view.
+struct FingerBar {
+    axis: usize,
+    at: Cell<Option<ScrollPos>>,
+    held: Cell<bool>,
+    /// The part a finger takes hold of, in the viewport, and the pill in it.
+    slot: Live<[f32; 4]>,
+    pill: Live<[f32; 4]>,
+    ink: Live<Color>,
+    inks: Cell<[Color; 2]>,
+    seen: Live<f32>,
+    /// One that is not seen takes no touch.
+    takes: Live<f32>,
+}
+
+impl FingerBar {
+    fn new(axis: usize, inks: [Color; 2]) -> FingerBar {
+        FingerBar { axis, at: Cell::new(None), held: Cell::new(false), slot: Live::new([0.0; 4]), pill: Live::new([0.0; 4]), ink: Live::new(inks[0]), inks: Cell::new(inks), seen: Live::new(0.0), takes: Live::new(0.0) }
+    }
+
+    /// The thumb's place along the track and its length, and how far it can go.
+    fn thumb(&self, at: &ScrollPos) -> Option<(f32, f32, f32)> {
+        let (a, ends) = (self.axis, 4.0);
+        let (room, more) = (at.drawn[a], at.max[a]);
+        let track = room - 2.0 * ends;
+        if more < 1.0 || track < HOLD_L {
+            return None;
+        }
+        let long = (track * room / (room + more)).clamp(HOLD_L.min(track * 0.6), track);
+        let free = track - long;
+        // Past an end the thumb stays at it.
+        Some((ends + free * (at.offset[a] / more).clamp(0.0, 1.0), long, free))
+    }
+
+    fn put(&self) {
+        let Some(at) = self.at.get() else { return };
+        let Some((from, long, _)) = self.thumb(&at) else {
+            self.seen.snap(0.0);
+            self.takes.snap(0.0);
+            return;
+        };
+        let across = at.drawn[1 - self.axis];
+        let thick = if self.held.get() { 8.0 } else { 3.0 };
+        let inside = HOLD_W - 3.0 - thick;
+        if self.axis == 1 {
+            self.slot.snap([across - HOLD_W, from, HOLD_W, long]);
+            self.pill.set([inside, 0.0, thick, long]);
+        } else {
+            self.slot.snap([from, across - HOLD_W, long, HOLD_W]);
+            self.pill.set([0.0, inside, long, thick]);
+        }
+        self.ink.set(self.inks.get()[usize::from(self.held.get())]);
+    }
+
+    fn show(&self) {
+        if self.held.get() {
+            self.seen.set(1.0);
+            self.takes.set(1.0);
+        } else {
+            self.seen.pulse(1.0, 0.0, STAYS);
+            self.takes.pulse(1.0, 0.0, STAYS);
+        }
+    }
+
+    fn drag(&self, target: &str, d: &mut Drag, tx: &mut Tx) {
+        tx.live_only();
+        let Some((at, (from, _, free))) = self.at.get().and_then(|at| Some((at, self.thumb(&at)?))) else { return };
+        match d.phase {
+            Phase::Down => {
+                d.data = from;
+                self.held.set(true);
+            }
+            Phase::Move if free > 0.0 => {
+                let moved = if self.axis == 1 { d.dy } else { d.dx };
+                let to = ((d.data + moved - 4.0) / free).clamp(0.0, 1.0) * at.max[self.axis];
+                if self.axis == 1 { tx.scroll_bar_to(target, at.offset[0], to) } else { tx.scroll_bar_to(target, to, at.offset[1]) }
+            }
+            Phase::Move => {}
+            Phase::Up => self.held.set(false),
+        }
+        self.put();
+        self.show();
+    }
+}
+
+/// The bars of one viewport hear where it is.
+struct Follows(Vec<Rc<FingerBar>>);
+
+impl ScrollChromeDriver for Follows {
+    fn on_normal_scroll(&self, at: ScrollPos, scrolled: bool, _: bool, _: f64) {
+        for b in &self.0 {
+            let was = b.at.replace(Some(at));
+            b.put();
+            let moved = was.is_some_and(|w| (w.offset[b.axis] - at.offset[b.axis]).abs() > 0.01);
+            // Only what a hand moves shows it, and the first sight of something that goes on.
+            if at.max[b.axis] >= 1.0 && (was.is_none_or(|w| w.max[b.axis] < 1.0 && !moved) || scrolled && moved) {
+                b.show();
+            }
+        }
+    }
+}
+
+thread_local! {
+    /// The bars by where their viewport stands, so that a view built anew goes on with the same ones.
+    static BARS: RefCell<HashMap<String, Rc<FingerBar>>> = RefCell::new(HashMap::new());
+}
+
+fn finger_bar(place: &str, axis: usize, inks: [Color; 2]) -> Rc<FingerBar> {
+    BARS.with_borrow_mut(|all| {
+        // Those nobody draws any more.
+        if all.len() > 200 {
+            all.retain(|_, b| Rc::strong_count(b) > 1);
+        }
+        let b = all.entry(format!("{place}#{axis}")).or_insert_with(|| Rc::new(FingerBar::new(axis, inks))).clone();
+        if b.inks.replace(inks) != inks {
+            b.put();
+        }
+        b
+    })
+}
+
+#[track_caller]
+fn finger_bars(t: &Theme, viewport: El, axes: &'static [usize]) -> El {
+    let (site, inks) = (std::panic::Location::caller(), bar_inks(t));
+    let (_, key, outer, viewport) = viewport.wrap_scroll_area((site.file(), site.line(), site.column()));
+    let viewport = viewport.bind_path(move |path, patch| {
+        let place = path.rsplit_once('/').map_or("", |(p, _)| p);
+        patch.native_scroll_chrome(Rc::new(Follows(axes.iter().map(|a| finger_bar(place, *a, inks)).collect())));
+    });
+    outer.child(viewport).bind_path(move |place, patch| {
+        for a in axes {
+            let b = finger_bar(place, *a, inks);
+            let (held, target) = (b.clone(), rune::child_path(place, &key));
+            let pill = el().key("thumb").absolute(0.0, 0.0).live_rect(b.pill.smooth(Spring::new(0.18, 0.0))).radius(4.0).live_fill(b.ink.smooth(Spring::new(0.18, 0.0)));
+            let slot = el().key("thumb-slot").absolute(0.0, 0.0).live_rect(&b.slot).live_opacity(b.seen.smooth_with(Spring::new(0.14, 0.0)).rest_with(Spring::new(0.35, 0.0))).child(pill);
+            let hold = el().key("thumb-hold").absolute(0.0, 0.0).live_rect(&b.slot).live_opacity(b.takes.smooth_with(Anim::INSTANT).rest_with(Anim::INSTANT)).on_drag_any(move |d, tx| held.drag(&target, d, tx));
+            patch.child(el().key(if *a == 1 { "finger-bar" } else { "finger-bar-x" }).pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).a11y_hidden().child(slot).child(hold));
+        }
+    })
 }
 
 /// The view's root: `content`, then every overlay (menus, select lists, popovers, dialogs, sheets, toasts, a command palette) over it.

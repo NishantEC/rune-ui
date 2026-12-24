@@ -1,4 +1,4 @@
-//! rune-ui registry: tree 0.8.0. Copied into your app by `rune-ui add tree`; yours to change.
+//! rune-ui registry: tree 0.9.0. Copied into your app by `rune-ui add tree`; yours to change.
 //!
 //! An outline of nested rows: a chevron that turns on each branch, an optional icon, the words, quiet figures at the right. The app
 //! passes the nodes ([`TreeNode`]) and keeps a [`TreeState`] (open branches, the selection, the row the keyboard is on); the tree
@@ -24,7 +24,7 @@ use std::rc::Rc;
 use rune::{El, Icon, Key, KeyEvent, Tx, col, el, row, text};
 use rune_ui_style::{Radius, tabular};
 
-use super::base::{Shape, States, Theme, glyph, paint_state, spinner_in};
+use super::base::{Shape, States, Theme, bar, glyph, paint_state, spinner_in};
 use super::icons;
 
 /// One row and what is under it.
@@ -264,7 +264,7 @@ impl<'a, S: 'static> Tree<'a, S> {
             }
         }
         let mut tree = col().key(k.clone()).role("tree").label(self.name.clone()).multiselectable(self.multi).focus_group().w_full();
-        tree = if self.max_h > 0.0 { tree.child(col().key(format!("{k}-scroll")).w_full().max_h(self.max_h).scroll(rune::ScrollSpec { stick_bottom: false }).child(body)) } else { tree.child(body) };
+        tree = if self.max_h > 0.0 { tree.child(bar(t, col().key(format!("{k}-scroll")).w_full().max_h(self.max_h).scroll(rune::ScrollSpec { stick_bottom: false }).child(body))) } else { tree.child(body) };
         let (acc, multi) = (self.access.clone(), self.multi);
         let (select, activate, expand) = (self.select, self.activate, self.expand);
         let prefix = format!("{k}-row-");

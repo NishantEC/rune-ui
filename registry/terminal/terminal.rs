@@ -1,4 +1,4 @@
-//! rune-ui registry: terminal 0.8.0 Copied into your app by `rune-ui add terminal`; yours to change.
+//! rune-ui registry: terminal 0.9.0 Copied into your app by `rune-ui add terminal`; yours to change.
 //!
 //! A command and what it printed, on the slab: a header with the prompt and command in a monospaced face, then its state at the right
 //! (a turning ring and "Running" while it runs; "exit 0" in the success ink, any other exit code in the danger ink) and how long it
@@ -12,7 +12,7 @@ use rune::{El, col, row, text};
 use rune_ui_style::tabular;
 
 use super::agent::{elapsed, meta, mono, slab};
-use super::base::{Theme, glyph, spinner_in};
+use super::base::{Theme, bars, glyph, spinner_in};
 use super::icons;
 
 pub struct Terminal<'a> {
@@ -76,7 +76,7 @@ impl<'a> Terminal<'a> {
         let status = if self.running { "running".to_owned() } else { self.exit.map_or("stopped".to_owned(), |c| format!("exit {c}")) };
         let mut s = slab(t, self.key.clone()).role("terminal").label(format!("{}, {status}", self.command)).busy(self.running).child(head);
         if !self.output.is_empty() {
-            s = s.child(col().key(format!("{}-output", self.key)).w_full().max_h(self.max_h).scroll_xy().child(lines));
+            s = s.child(bars(t, col().key(format!("{}-output", self.key)).w_full().max_h(self.max_h).scroll_xy().child(lines)));
         }
         s
     }

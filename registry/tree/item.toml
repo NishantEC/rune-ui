@@ -2,7 +2,7 @@
 schema = 1
 name = "tree"
 title = "Tree"
-version = "0.8.0"
+version = "0.9.0"
 type = "component"
 group = "structure"
 description = "Nested rows that fold: one Tab stop, Up and Down, Right opens or goes in, Left closes or goes up, Home and End, type to jump; one or several chosen; lazy children."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "tree.rs"
 target = "src/ui/tree.rs"
-sha256 = "88de1542f5d29c8a7f012bcc13b8d63212b81f1bc8601caaa6bf98afe839db9b"
+sha256 = "97db2c6e1579aa8b86ab5d038660792da9fb87a5ec07c7716c49680b9e22648a"
 
 # Copied only once the gallery block is installed.
 [[files]]

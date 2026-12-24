@@ -2,10 +2,10 @@
 schema = 1
 name = "base"
 title = "Base"
-version = "0.9.0"
+version = "0.10.0"
 type = "base"
 group = "base"
-description = "Shared helpers: press type, size metrics, hit area, glyph, spinner, words beside a control."
+description = "Shared helpers: press type, size metrics, hit area, glyph, spinner, words beside a control, the scroll bar."
 
 [requires]
 style = ">=0.8.0, <0.12.0"
@@ -18,4 +18,4 @@ cargo = ["rune", "rune-ui-style", "rune-kit"]
 [[files]]
 path = "base.rs"
 target = "src/ui/base.rs"
-sha256 = "266aa194360563641bd8874f9930d494cd913d67abf7dc33196af1844bc47dd9"
+sha256 = "99d0ea32d3b7382227879974f809cda26cdde57d52d1bcd076a0b375bb4a6389"

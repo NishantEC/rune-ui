@@ -5,6 +5,7 @@ data-table-columns-anchor group 623 64 97 32
 hit(data-table-columns) none 623 60 97 40
 data-table-columns button 623 64 97 32
 data-table table 0 108 720 220
+data-table-scroll-scroll-area group 0 108 720 220
 data-table-scroll group 0 108 720 220
 data-table-head row 0 108 720 40
 hit(data-table-select-all) none 2 108 40 40
@@ -29,6 +30,11 @@ data-table-check-5 checkbox 14 308 16 16
 data-table-row-0 row 0 340 720 48
 hit(data-table-check-0) none 2 344 40 40
 data-table-check-0 checkbox 14 356 16 16
+scroll-bar group 706 111 14 214
+press-strip group 706 111 14 214
+press-hover group 706 111 14 214
+thumb-slot group 710 111 8 168
+thumb group 713 111 5 168
 data-table-pages navigation 539 340 181 32
 hit(data-table-pages-previous) none 535 336 40 40
 data-table-pages-previous button 539 340 32 32
@@ -46,6 +52,7 @@ data-loading-columns-anchor group 623 420 97 32
 hit(data-loading-columns) none 623 416 97 40
 data-loading-columns button 623 420 97 32
 data-loading table 0 464 720 184
+data-loading-scroll-scroll-area group 0 464 720 184
 data-loading-scroll group 0 464 720 184
 data-loading-head row 0 464 720 40
 hit(data-loading-select-all) none 2 464 40 40
@@ -58,6 +65,11 @@ data-loading-body group 0 504 720 144
 data-loading-skeleton-0 group 0 504 720 48
 data-loading-skeleton-1 group 0 552 720 48
 data-loading-skeleton-2 group 0 600 720 48
+scroll-bar group 706 467 14 0
+press-strip group 706 467 14 0
+press-hover group 706 467 14 0
+thumb-slot group 710 467 8 0
+thumb group 713 467 5 0
 data-loading-pages navigation 501 660 219 32
 hit(data-loading-pages-previous) none 497 656 40 40
 data-loading-pages-previous button 501 660 32 32
@@ -77,6 +89,7 @@ data-empty-columns-anchor group 623 740 97 32
 hit(data-empty-columns) none 623 736 97 40
 data-empty-columns button 623 740 97 32
 data-empty table 0 784 720 184
+data-empty-scroll-scroll-area group 0 784 720 184
 data-empty-scroll group 0 784 720 184
 data-empty-head row 0 784 720 40
 hit(data-empty-select-all) none 2 784 40 40
@@ -87,6 +100,11 @@ data-empty-head-2 columnheader 450 784 170 40
 data-empty-head-3 columnheader 620 784 100 40
 data-empty-body group 0 824 720 144
 data-empty-empty row 0 824 720 144
+scroll-bar group 706 787 14 0
+press-strip group 706 787 14 0
+press-hover group 706 787 14 0
+thumb-slot group 710 787 8 0
+thumb group 713 787 5 0
 data-empty-pages navigation 614 980 106 32
 hit(data-empty-pages-previous) none 610 976 40 40
 data-empty-pages-previous button 614 980 32 32

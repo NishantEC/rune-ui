@@ -1,4 +1,4 @@
-//! rune-ui registry: combobox 0.6.1. Copied into your app by `rune-ui add combobox`; yours to change. Needs: popup.
+//! rune-ui registry: combobox 0.7.0. Copied into your app by `rune-ui add combobox`; yours to change. Needs: popup.
 //!
 //! One choice of many, with a search (shadcn's combobox: a popover holding a command list). The trigger is one **well**, like a select's.
 //! Open, it shows rune-ui's popup under the trigger, at least its width: a search line over the matching rows, "No results" when
@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use rune::{El, Key, KeyEvent, Side, TextEdit, Tx, col, el, row, text};
 
-use super::base::{Choose, Pick, Press, Shape, Theme, glyph, paint, press, recipes, resolve};
+use super::base::{Choose, Pick, Press, Shape, Theme, bar, glyph, paint, press, recipes, resolve};
 use super::icons;
 use super::popup::{INSET, Row, Mount, mount, paint_row};
 
@@ -195,7 +195,7 @@ impl<'a, S: 'static> Combobox<'a, S> {
                 }
                 rows = rows.child(e);
             }
-            let body = col().w_full().shrink().min_h(0.0).padding(INSET).child(rune_kit::popover::fit_scroll(rows));
+            let body = col().w_full().shrink().min_h(0.0).padding(INSET).child(bar(t, rune_kit::popover::fit_scroll(rows)));
             let body = match self.max_h {
                 Some(h) => body.max_h(h),
                 None => body,

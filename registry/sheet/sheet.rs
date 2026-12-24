@@ -1,4 +1,4 @@
-//! rune-ui registry: sheet 0.12.1 Copied into your app by `rune-ui add sheet`; yours to change.
+//! rune-ui registry: sheet 0.13.0 Copied into your app by `rune-ui add sheet`; yours to change.
 //!
 //! A panel against one edge of the window over a scrim (settings, details, a form that needs room). The **floating** material, rounded
 //! only on its free edges, a title and a close button, then its body. Behaviour is Rune's `El::modal` (focus trapped, Escape and a press
@@ -21,7 +21,7 @@ use rune::{El, ScrollSpec, Transition, col, el, row, text};
 use rune::Shadow;
 use rune_ui_style::{ButtonVariant, Recipe, weight};
 
-use super::base::{Press, Shape, Theme, paint};
+use super::base::{Press, Shape, Theme, bar, paint};
 use super::icons;
 
 /// Which edge the sheet sits against.
@@ -117,7 +117,7 @@ impl<S: 'static> Sheet<S> {
         };
         p = p.shrink().min_h(0.0);
         p = paint(p, &Recipe::new().fill(t.c.floating.bg).shadows(&t.elevation.lg).shadow(Shadow { spread: 1.0, color: t.c.line, ..Shadow::default() }));
-        p = p.child(top).child(col().key(format!("{}-body", self.key)).w_full().grow(1.0).shrink().min_h(0.0).gap(t.metrics.stack - 4.0).scroll(ScrollSpec { stick_bottom: false }).children(std::mem::take(&mut self.body)));
+        p = p.child(top).child(bar(t, col().key(format!("{}-body", self.key)).w_full().grow(1.0).shrink().min_h(0.0).gap(t.metrics.stack - 4.0).scroll(ScrollSpec { stick_bottom: false }).children(std::mem::take(&mut self.body))));
         if !self.footer.is_empty() {
             p = p.child(row().key(format!("{}-footer", self.key)).w_full().gap(t.space.at(2.0)).justify_end().pt(t.space.at(3.0)).border_sides([1.0, 0.0, 0.0, 0.0], t.c.line).children(std::mem::take(&mut self.footer)));
         }

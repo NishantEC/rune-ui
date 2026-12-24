@@ -1,4 +1,4 @@
-//! rune-ui registry: command 0.11.0. Copied into your app by `rune-ui add command`; yours to change. Needs: kbd.
+//! rune-ui registry: command 0.13.0. Copied into your app by `rune-ui add command`; yours to change. Needs: kbd.
 //!
 //! A command palette: a search over grouped results. The **floating** material; the search is a bare line over a hairline (the panel is
 //! the well's frame); the highlighted row takes the selected wash; shortcuts are `Kbd` caps. `build` draws it inline; `dialog` mounts
@@ -28,7 +28,7 @@ use std::rc::Rc;
 use rune::{El, Icon, Key, KeyEvent, Span, TextEdit, col, el, row, text};
 use rune_ui_style::weight;
 
-use super::base::{Choose, Pick, Shape, States, Theme, glyph, paint, paint_state, spinner_in};
+use super::base::{Choose, Pick, Shape, States, Theme, bar, glyph, paint, paint_state, spinner_in};
 use super::icons;
 use super::kbd::Kbd;
 
@@ -558,7 +558,7 @@ impl<'a, S: 'static> Command<'a, S> {
         if let Some(e) = self.under_search.clone() {
             p = p.child(e);
         }
-        p = p.child(list);
+        p = p.child(bar(t, list));
         if !self.hints.is_empty() {
             let mut foot = row().key(format!("{}-hints", self.key)).w_full().h(t.control.md).px(t.metrics.inset - 4.0).gap(t.space.at(4.0)).center_y().border_sides([1.0, 0.0, 0.0, 0.0], t.c.line);
             for (j, (keys, words)) in self.hints.iter().enumerate() {

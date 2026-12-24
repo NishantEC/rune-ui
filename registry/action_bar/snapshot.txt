@@ -5,6 +5,7 @@ bulk-table-columns-anchor group 435 64 97 32
 hit(bulk-table-columns) none 435 60 97 40
 bulk-table-columns button 435 64 97 32
 bulk-table table 0 108 532 280
+bulk-table-scroll-scroll-area group 0 108 532 280
 bulk-table-scroll group 0 108 532 280
 bulk-table-head row 0 108 532 40
 hit(bulk-table-select-all) none 2 108 40 40
@@ -27,6 +28,11 @@ bulk-table-check-3 checkbox 14 308 16 16
 bulk-table-row-4 row 0 340 532 48
 hit(bulk-table-check-4) none 2 344 40 40
 bulk-table-check-4 checkbox 14 356 16 16
+scroll-bar group 518 111 14 0
+press-strip group 518 111 14 0
+press-hover group 518 111 14 0
+thumb-slot group 522 111 8 0
+thumb group 525 111 5 0
 bulk-table-pages navigation 427 400 106 32
 hit(bulk-table-pages-previous) none 423 396 40 40
 bulk-table-pages-previous button 427 400 32 32

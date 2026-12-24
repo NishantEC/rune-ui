@@ -1,7 +1,7 @@
-//! rune-ui registry: scroll_area 0.5.0. Copied into your app by `rune-ui add scroll_area`; yours to change.
+//! rune-ui registry: scroll_area 0.6.0. Copied into your app by `rune-ui add scroll_area`; yours to change.
 //!
 //! A region that scrolls inside a fixed height, clipped to its corners, its top and bottom edges fading so a cut-off row reads as one
-//! that scrolls. Scrolling (wheel, trackpad momentum, keys, scroll bars as the system shows them) is Rune's.
+//! that scrolls. Scrolling (wheel, trackpad momentum, keys, the scroll bar) is Rune's.
 //!
 //! ```ignore
 //! ScrollArea::new("log").height(240.0).child(rows).build(t)
@@ -9,7 +9,7 @@
 
 use rune::{El, col};
 
-use super::base::{Shape, Theme};
+use super::base::{Shape, Theme, bar};
 
 pub struct ScrollArea {
     key: String,
@@ -50,9 +50,10 @@ impl ScrollArea {
         let s = col().key(self.key).w_full().h(self.height).radius(t.radius.lg).round_as(t).scroll(rune::ScrollSpec { stick_bottom: false }).child(inner);
         let f = t.space.at(4.0);
         let s = if self.fade { s.clip_fade(0.0, f, 0.0, f) } else { s.clip_rounded(t.radius.lg) };
-        match self.width {
+        let s = match self.width {
             Some(w) => s.w(w),
             None => s,
-        }
+        };
+        bar(t, s)
     }
 }

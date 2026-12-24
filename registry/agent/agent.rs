@@ -1,4 +1,4 @@
-//! rune-ui registry: agent 0.10.1 (base). What the agent set shares: a step's [`Status`] and its mark, the quiet [`FoldLine`] every
+//! rune-ui registry: agent 0.11.0 (base). What the agent set shares: a step's [`Status`] and its mark, the quiet [`FoldLine`] every
 //! tool call, reasoning and step list folds behind, a small icon button that can reach the clipboard, a chip face, the slab code and
 //! output sit on, monospaced type, and the words for durations, token counts and money. `rune-ui add` copies it with any agent item.
 //!
@@ -10,7 +10,7 @@ use std::rc::Rc;
 use rune::{Color, El, Family, Icon, TextStyle, Tx, col, el, row, text};
 use rune_ui_style::{tabular, weight};
 
-use super::base::{Press, Shape, State, Theme, Tone, glyph, hit_area, paint, paint_state, spinner_in, states};
+use super::base::{Press, Shape, State, Theme, Tone, bar, bar_x, glyph, hit_area, paint, paint_state, spinner_in, states};
 use super::icons;
 
 /// What a press does when it also needs the frame's transaction (to copy, to scroll, to move focus).
@@ -357,9 +357,9 @@ pub fn pre(t: &Theme, key: &str, body: &str, ink: Color, max_h: f32) -> El {
     for l in body.lines() {
         lines = lines.child(text(if l.is_empty() { " ".to_owned() } else { l.to_owned() }).font(style).color(ink));
     }
-    let mut s = slab(t, key).role("code").label(body.lines().next().unwrap_or_default().to_owned()).child(col().key(format!("{key}-x")).w_full().scroll_x().child(lines));
+    let mut s = slab(t, key).role("code").label(body.lines().next().unwrap_or_default().to_owned()).child(bar_x(t, col().key(format!("{key}-x")).w_full().scroll_x().child(lines)));
     if max_h > 0.0 {
-        s = s.max_h(max_h).scroll(rune::ScrollSpec { stick_bottom: false });
+        s = bar(t, s.max_h(max_h).scroll(rune::ScrollSpec { stick_bottom: false }));
     }
     s
 }

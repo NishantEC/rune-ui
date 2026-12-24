@@ -2,7 +2,7 @@
 schema = 1
 name = "code_block"
 title = "CodeBlock"
-version = "0.8.1"
+version = "0.9.0"
 type = "component"
 group = "agent"
 description = "Code on the slab: language, Copy, optional line numbers, sideways scroll, colour from Rune's built-in highlighter."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "code_block.rs"
 target = "src/ui/code_block.rs"
-sha256 = "ea4554726254eb9d709c0839976e4db03ba4953aaa5666ba62ef2e10d4ccd056"
+sha256 = "b83cdde79ef26345eca2543be2b6e3ab9139878a28fa2ab140c0b1ccb9f74aad"
 
 # Copied only once the gallery block is installed.
 [[files]]

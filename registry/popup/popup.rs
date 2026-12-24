@@ -1,4 +1,4 @@
-//! rune-ui registry: popup 0.11.1 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
+//! rune-ui registry: popup 0.13.0 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
 //! rune-ui on Rune's core behaviour, not rune-kit's list. `rune-ui add` brings it with them.
 //!
 //! * **Placement**: anchored under its trigger with a 4 point gap, sharing the trigger's left edge and at least its width; it is as
@@ -24,7 +24,7 @@ use std::rc::Rc;
 use rune::{Align, El, Icon, Key, KeyEvent, Side, Transition, Tx, Vec2, col, el, row, text};
 use rune_ui_style::{Motion, Radius, weight};
 
-use super::base::{Press, Shape, Theme, glyph, paint, press};
+use super::base::{Press, Shape, Theme, bar, glyph, paint, press};
 use super::icons;
 
 /// What choosing a row does when it needs the window's transaction (the clipboard, a file shown in the file manager).
@@ -308,7 +308,7 @@ impl<S: 'static> Popup<S> {
                 }
             }
         }
-        let list = col().key(format!("{}-list", self.key)).role(self.role).label(self.name.clone()).focus_group().w_full().shrink().min_h(0.0).child(rune_kit::popover::fit_scroll(rows));
+        let list = col().key(format!("{}-list", self.key)).role(self.role).label(self.name.clone()).focus_group().w_full().shrink().min_h(0.0).child(bar(t, rune_kit::popover::fit_scroll(rows)));
         let list = match self.max_h {
             Some(h) => list.max_h(h),
             None => list,

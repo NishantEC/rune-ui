@@ -3,6 +3,7 @@
 use gallery::{App, apply_scene, set_headless, view};
 use rune::{ElementInfo, Env, Runtime};
 
+#[allow(dead_code)]
 pub fn elements(item: &str, dark: bool) -> Vec<ElementInfo> {
     page(item, dark).elements()
 }

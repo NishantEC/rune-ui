@@ -2,7 +2,7 @@
 schema = 1
 name = "scroll_area"
 title = "ScrollArea"
-version = "0.5.0"
+version = "0.6.0"
 type = "component"
 group = "structure"
 description = "A region that scrolls inside a fixed height, its edges fading."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "scroll_area.rs"
 target = "src/ui/scroll_area.rs"
-sha256 = "2c5d866422c96c346a029efcfe55651f8aba4198a03aa51759d3f17db8babe75"
+sha256 = "3923afb7950b15c08846a1439f2c8b7d768b188a2596cd11d88ad22909f6d031"
 
 # Copied only once the gallery block is installed.
 [[files]]

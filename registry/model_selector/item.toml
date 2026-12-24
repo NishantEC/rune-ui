@@ -2,7 +2,7 @@
 schema = 1
 name = "model_selector"
 title = "ModelSelector"
-version = "0.6.0"
+version = "0.7.0"
 type = "component"
 group = "agent"
 description = "Models grouped by provider in a searchable floating panel anchored to its trigger, with a tier or price per row."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "model_selector.rs"
 target = "src/ui/model_selector.rs"
-sha256 = "da68bacd2a3e3455f2e24e9f9799bb665b23eeff4b40e42f32b8d4f24481bbeb"
+sha256 = "1754f1f91b807fa001f290e481cbcbebe5bd0ab1689438e8997308bb10f520d7"
 
 # Copied only once the gallery block is installed.
 [[files]]

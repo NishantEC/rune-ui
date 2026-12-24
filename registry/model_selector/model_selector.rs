@@ -1,4 +1,4 @@
-//! rune-ui registry: model_selector 0.6.0. Copied into your app by `rune-ui add model_selector`; yours to change.
+//! rune-ui registry: model_selector 0.7.0. Copied into your app by `rune-ui add model_selector`; yours to change.
 //!
 //! Choosing a model: a quiet trigger showing the chosen model, which opens a floating panel from the shared overlay layer, anchored to
 //! the trigger (it never moves the page). The panel has a search field and the models grouped by provider, each row with a tier or
@@ -17,7 +17,7 @@ use rune::{El, Key, KeyEvent, TextEdit, col, row, text};
 use rune_kit::Placement;
 use rune_ui_style::{tabular, weight};
 
-use super::base::{Choose, Pick, Shape, States, Theme, glyph, hit_area, paint, paint_state};
+use super::base::{Choose, Pick, Shape, States, Theme, bar, glyph, hit_area, paint, paint_state};
 use super::icons;
 
 /// One model.
@@ -175,7 +175,7 @@ impl<'a, S: 'static> ModelSelector<'a, S> {
             }
             list = list.child(r);
         }
-        let mut panel = paint(col().key(format!("{}-panel", self.key)).role("dialog").label("Choose a model").w(300.0).radius(t.radius.xl).round_as(t).clip_rounded(t.radius.xl), &t.mat.floating.base).child(search).child(list).focus_return(trigger);
+        let mut panel = paint(col().key(format!("{}-panel", self.key)).role("dialog").label("Choose a model").w(300.0).radius(t.radius.xl).round_as(t).clip_rounded(t.radius.xl), &t.mat.floating.base).child(search).child(bar(t, list)).focus_return(trigger);
         let mut out = Vec::new();
         if let Some(f) = close {
             let g = f.clone();

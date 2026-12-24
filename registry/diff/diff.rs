@@ -1,4 +1,4 @@
-//! rune-ui registry: diff 0.13.2 Copied into your app by `rune-ui add diff`; yours to change.
+//! rune-ui registry: diff 0.14.0 Copied into your app by `rune-ui add diff`; yours to change.
 //!
 //! A unified diff, one file at a time, on the slab: a header line (a chevron, the path cut at its start so the file name stays, and
 //! `+n −n` in the success and danger inks) that folds the file open or shut, then its lines in a monospaced face: added lines on the
@@ -42,7 +42,7 @@ use rune_kit::syntax::{Highlighter, SyntaxTheme};
 use rune_ui_style::{Radius, contrast, mix, over, tabular};
 
 use super::agent::{PressTx, mono, return_presses, slab};
-use super::base::{Press, Shape, Theme, glyph, hit_area, paint, paint_state};
+use super::base::{Press, Shape, Theme, bar_x, glyph, hit_area, paint, paint_state};
 use super::icons;
 
 /// The height of a sticky header, in points.
@@ -561,7 +561,8 @@ impl<'a, S: 'static> Diff<'a, S> {
                 if !wrapped {
                     block = block.scroll_x().clip_fade(0.0, 0.0, 24.0, 0.0);
                 }
-                s = s.child(block.child(lines));
+                let block = block.child(lines);
+                s = s.child(if wrapped { block } else { bar_x(t, block) });
             }
             if let Some(f) = self.foot {
                 s = s.child(row().key(format!("{}-foot", self.key)).w_full().border_sides([1.0, 0.0, 0.0, 0.0], t.c.line).px(t.space.at(3.0)).py(t.space.at(1.5)).gap(t.space.at(2.0)).center_y().child(f));

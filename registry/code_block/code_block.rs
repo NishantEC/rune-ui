@@ -1,4 +1,4 @@
-//! rune-ui registry: code_block 0.8.0 Copied into your app by `rune-ui add code_block`; yours to change.
+//! rune-ui registry: code_block 0.9.0 Copied into your app by `rune-ui add code_block`; yours to change.
 //!
 //! Code on the slab: a header with the language in quiet words and a Copy button (it puts the code on the clipboard, runs your handler
 //! and shows a check while `copied`), then the code in a monospaced face, one line per line, scrolling sideways instead of wrapping.
@@ -16,7 +16,7 @@ use rune_kit::syntax::{Highlighter, SyntaxTheme};
 use rune_ui_style::{tabular, weight};
 
 use super::agent::{PressTx, icon_button, mono, slab};
-use super::base::{Press, Theme};
+use super::base::{Press, Theme, bar_x, bars};
 use super::icons;
 
 pub struct CodeBlock<S: 'static> {
@@ -89,7 +89,9 @@ impl<S: 'static> CodeBlock<S> {
         }
         let mut view = col().key(format!("{}-scroll", self.key)).w_full().scroll_x().child(body.child(lines));
         if self.max_h > 0.0 {
-            view = view.max_h(self.max_h).scroll_xy();
+            view = bars(t, view.max_h(self.max_h).scroll_xy());
+        } else {
+            view = bar_x(t, view);
         }
         let copy_words = self.code.clone();
         let then = self.copy.clone();

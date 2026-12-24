@@ -1,5 +1,11 @@
 item-scroll_area group 0 0 940 268
+scroll-area-scroll-area group 0 64 260 180
 scroll-area group 0 64 260 180
+scroll-bar group 246 67 14 174
+press-strip group 246 67 14 174
+press-hover group 246 67 14 174
+thumb-slot group 250 67 8 49
+thumb group 253 67 5 49
 editor-mode radiogroup 1000 -184 260 32
 editor-mode-0 button 1000 -184 55 32
 editor-mode-1 button 1059 -184 53 32

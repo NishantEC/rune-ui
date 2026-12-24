@@ -2,7 +2,7 @@
 schema = 1
 name = "sheet"
 title = "Sheet"
-version = "0.12.1"
+version = "0.13.0"
 type = "component"
 group = "overlays"
 description = "A panel that slides in from an edge over a scrim."
@@ -20,7 +20,7 @@ stories = ["button"]
 [[files]]
 path = "sheet.rs"
 target = "src/ui/sheet.rs"
-sha256 = "6f85e61a7f11323dee476fe5197983ec8f4980db6c41c15b0a04241115637441"
+sha256 = "53eb837d3e2ef7d8488ddbd1d02ee72094f1270d57a0c8734026ba8f3e4e76f4"
 
 # Copied only once the gallery block is installed.
 [[files]]

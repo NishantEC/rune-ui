@@ -1,4 +1,4 @@
-//! rune-ui registry: data_table 0.8.0 Copied into your app by `rune-ui add data_table`; yours to change.
+//! rune-ui registry: data_table 0.9.0 Copied into your app by `rune-ui add data_table`; yours to change.
 //! Needs: table, checkbox, pagination, popup, button.
 //!
 //! Table's look (a slab of rows split by hairlines under a quiet header, figures right in tabular figures) with what a data table
@@ -21,7 +21,7 @@ use std::rc::Rc;
 use rune::{El, Side, col, el, row, text};
 use rune_ui_style::{ButtonVariant, Size, tabular, weight};
 
-use super::base::{Shape, States, Theme, glyph, paint, paint_state, press};
+use super::base::{Shape, States, Theme, bar, glyph, paint, paint_state, press};
 use super::button::Button;
 use super::checkbox::Checkbox;
 use super::icons;
@@ -261,7 +261,7 @@ impl<S: 'static> DataTable<S> {
         }
         let r = t.radius.xl;
         let scroller = col().key(format!("{k}-scroll")).w_full().max_h(self.height).scroll(rune::ScrollSpec { stick_bottom: false }).child(head).child(body);
-        let table = paint(col().key(k.clone()).role("table").label(self.name.clone()).w_full().radius(r).round_as(t).clip_rounded(r), &t.mat.slab.base).child(scroller);
+        let table = paint(col().key(k.clone()).role("table").label(self.name.clone()).w_full().radius(r).round_as(t).clip_rounded(r), &t.mat.slab.base).child(bar(t, scroller));
 
         // Pages.
         let a = acc.clone();

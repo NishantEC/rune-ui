@@ -1,4 +1,4 @@
-//! rune-ui registry: response 0.10.0 Copied into your app by `rune-ui add response`; yours to change. Needs rune-kit's `markdown`
+//! rune-ui registry: response 0.12.0 Copied into your app by `rune-ui add response`; yours to change. Needs rune-kit's `markdown`
 //! feature, which `rune-ui add response` turns on in your Cargo.toml.
 //!
 //! The assistant's words, as Markdown drawn by rune-kit (pulldown-cmark): paragraphs, headings, lists, task lists, quotes, inline code,
@@ -16,7 +16,7 @@ use rune_kit::{Markdown, MarkdownStyle};
 use rune_ui_style::weight;
 
 use super::agent::mono;
-use super::base::Theme;
+use super::base::{Theme, bar_style};
 
 /// What trails the words while they arrive.
 pub const CARET: &str = "\u{258D}";
@@ -82,6 +82,8 @@ impl Response {
             .table_rules(t.c.line)
             .table_header_fill(Color::TRANSPARENT)
             .table_tabular_figures(true)
+            .table_scroll_bar(t.ink().alpha(0.24), t.ink().alpha(0.44))
+            .code_scroll_bar(bar_style(t).horizontal())
             .text_width(column)
     }
 

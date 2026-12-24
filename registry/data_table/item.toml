@@ -2,7 +2,7 @@
 schema = 1
 name = "data_table"
 title = "DataTable"
-version = "0.8.0"
+version = "0.9.0"
 type = "component"
 group = "structure"
 description = "Table with sortable headers, row checkboxes, a Columns menu, pages, a sticky header over a scrolling body, loading and empty states."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "data_table.rs"
 target = "src/ui/data_table.rs"
-sha256 = "51a03e4d306c6b4dc08c840df803be2da958a0a3ba102356d16e72a572170ea5"
+sha256 = "f08e84db7f26d29cbdc3cbb3231fb27b27c68b194b62fb90f009e087748c728e"
 
 # Copied only once the gallery block is installed.
 [[files]]

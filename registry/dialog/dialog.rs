@@ -1,4 +1,4 @@
-//! rune-ui registry: dialog 0.13.1 Copied into your app by `rune-ui add dialog`; yours to change. Needs: button.
+//! rune-ui registry: dialog 0.14.0 Copied into your app by `rune-ui add dialog`; yours to change. Needs: button.
 //!
 //! A modal panel over a scrim: the **floating** material at the dialog's radius, a title, a description, a body, a footer of buttons, a
 //! close button in its corner. Behaviour is Rune's `El::modal`: focus is trapped inside, the page behind is inert, Escape and a press
@@ -22,7 +22,7 @@ use std::rc::Rc;
 use rune::{El, ScrollSpec, Transition, col, el, row, text};
 use rune_ui_style::{ButtonVariant, weight};
 
-use super::base::{Press, Shape, Theme, paint};
+use super::base::{Press, Shape, Theme, bar, paint};
 use super::button::Button;
 use super::icons;
 
@@ -131,7 +131,7 @@ impl<S: 'static> Dialog<S> {
         }
         p = p.child(top);
         p = if self.scroll && !self.body.is_empty() {
-            p.child(col().key(format!("{}-body", self.key)).w_full().shrink().min_h(0.0).gap(t.metrics.stack - 4.0).scroll(ScrollSpec { stick_bottom: false }).children(std::mem::take(&mut self.body)))
+            p.child(bar(t, col().key(format!("{}-body", self.key)).w_full().shrink().min_h(0.0).gap(t.metrics.stack - 4.0).scroll(ScrollSpec { stick_bottom: false }).children(std::mem::take(&mut self.body))))
         } else {
             p.children(std::mem::take(&mut self.body))
         };
