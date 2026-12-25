@@ -9,7 +9,7 @@ description = "A crisp, technical grotesque from Vercel, made for developer tool
 
 [requires]
 style = ">=0.5.0, <0.12.0"
-rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
+rune = "2dbc911bc05c131f40a56a0d7cef424e5b948df0"
 
 [dependencies]
 # Rune replaces its built-in Inter with an app's own fonts, so every font brings Inter along.

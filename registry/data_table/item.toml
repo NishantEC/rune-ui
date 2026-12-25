@@ -9,7 +9,7 @@ description = "Table with sortable headers, row checkboxes, a Columns menu, page
 
 [requires]
 style = ">=0.5.1, <0.12.0"
-rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
+rune = "2dbc911bc05c131f40a56a0d7cef424e5b948df0"
 
 [dependencies]
 registry = ["base", "icons", "table", "checkbox", "pagination", "popup", "button"]

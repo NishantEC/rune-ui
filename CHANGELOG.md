@@ -2,7 +2,17 @@
 
 The README's release sections (`0.9.0: what the first app needed`, `0.10.0: closing the gaps`, `0.11.0: the window around a
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
-one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.17.0 keep `53f6d36a`; 0.18.0 and 0.19.0 use `ab03fbb1`.
+one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.17.0 keep `53f6d36a`; 0.18.0 and 0.19.0 use `ab03fbb1`; 0.20.0 uses `2dbc911b`.
+
+## 0.20.0 (2026-12-25)
+
+Rune moves to `2dbc911b` (2026-12-23). Rust stays at 1.99.1, and nothing in an app's code has to change.
+
+- It is the last Rune before its tree of elements was built anew, which later revisions are still mending.
+- Pictures keep their place in memory while something scrolls or a tooltip fades; they were given back and loaded again.
+- **Button** 0.11.0: `on_press_tx` hands a press Rune's `Tx`, for one that focuses, scrolls, animates or opens something. `on_press` is as before.
+- Rune registers a bundled app with the Dock on the main thread by itself, so the gallery's `RUNE_LAUNCH_PLAIN` and the README's section
+  about "Application Not Responding" are gone. An app that asked for a symbol image before Rune started can stop.
 
 ## 0.19.0 (2026-12-24)
 

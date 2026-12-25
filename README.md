@@ -4,7 +4,7 @@ rune-ui does for Rune what Tailwind and shadcn/ui do for React. You get a style 
 
 **See every component, in light and dark: https://www.nishantg.com/project/rune-ui** (a short address, `rune-ui.nishantg.com`, is coming).
 
-MIT licensed. Rune is pinned to `ab03fbb1` (a `dev` commit of 2026-12-22, which needs Rust 1.99.1; see `RUNE_REV`). Rune has no releases, so every rune-ui
+MIT licensed. Rune is pinned to `2dbc911b` (a `dev` commit of 2026-12-23, which needs Rust 1.99.1; see `RUNE_REV`). Rune has no releases, so every rune-ui
 release names the one Rune rev it was built and tested against, and an app uses that same rev.
 
 ## The layers
@@ -87,8 +87,8 @@ rune-ui-style = { git = "https://github.com/NishantEC/rune-ui", tag = "vX.Y.Z" }
 
 ### Moving an app to a new Rune
 
-The app and rune-ui must build against the same Rune rev. When a rune-ui release moves the pin (0.18.0 moved it from `53f6d36a` to
-`ab03fbb1`):
+The app and rune-ui must build against the same Rune rev. When a rune-ui release moves the pin (0.20.0 moved it from `ab03fbb1` to
+`2dbc911b`, 0.18.0 from `53f6d36a` to `ab03fbb1`):
 
 1. In the app's `Cargo.toml`, change the `rev =` on `rune` and `rune-kit` to the one in rune-ui's `RUNE_REV`, and use the Rust version in
    its `rust-toolchain.toml`.
@@ -99,7 +99,7 @@ The app and rune-ui must build against the same Rune rev. When a rune-ui release
 5. Run `rune-ui update` to merge the registry's changes into your copies, then `rune-ui diff --check`, `cargo test` and a look at
    the app.
 
-What changes in an app's own code at `ab03fbb1`: `on_press_tx` is `on_press`; `WindowOptions` is made with setters;
+At `2dbc911b` nothing changes in an app's own code. What changed at `ab03fbb1`: `on_press_tx` is `on_press`; `WindowOptions` is made with setters;
 `syntax::builtin` is `Highlighter::builtin().highlight(..)`, and `lang_for_path` says `auto` for a kind of file it does not know;
 `Prefs` takes plain values and Rune's own JSON, no longer serde's types. An element of no height at all whose padding is taken back
 by negative margins no longer counts as nothing: give it a sliver of height.
@@ -328,7 +328,7 @@ takes Rune with `default-features = false`, and the gallery names the features a
 wants less than Rune's defaults does the same:
 
 ```toml
-rune = { git = "https://github.com/anomalyco/rune", rev = "ab03fbb16d6923814e0661aef22d581c3004adb3", default-features = false, features = ["accessibility", "desktop-shell", "embedded-fonts", "layer-effects", "macos-standard-menus", "metal-backend", "partial-damage", "retained-paint", "svg", "text-edit", "virtual-list"] }
+rune = { git = "https://github.com/anomalyco/rune", rev = "2dbc911bc05c131f40a56a0d7cef424e5b948df0", default-features = false, features = ["accessibility", "desktop-shell", "embedded-fonts", "layer-effects", "macos-standard-menus", "metal-backend", "partial-damage", "retained-paint", "svg", "text-edit", "virtual-list"] }
 ```
 
 Cargo unifies features, so any other crate that keeps Rune's defaults turns them all on. Fonts are OFL 1.1 (each

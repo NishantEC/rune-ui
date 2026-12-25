@@ -9,7 +9,7 @@ description = "Grouped controls in one row: one Tab stop, Left and Right rove, H
 
 [requires]
 style = ">=0.8.0, <0.12.0"
-rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
+rune = "2dbc911bc05c131f40a56a0d7cef424e5b948df0"
 
 [dependencies]
 registry = ["base", "icons", "popup"]

@@ -9,7 +9,7 @@ description = "One of a few, shown: rings that fill with an ink dot."
 
 [requires]
 style = ">=0.5.0, <0.12.0"
-rune = "ab03fbb16d6923814e0661aef22d581c3004adb3"
+rune = "2dbc911bc05c131f40a56a0d7cef424e5b948df0"
 
 [dependencies]
 registry = ["base", "icons"]
