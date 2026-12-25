@@ -1,4 +1,4 @@
-//! rune-ui registry: button 0.10.0 Copied into your app by `rune-ui add button`; yours to change.
+//! rune-ui registry: button 0.11.0 Copied into your app by `rune-ui add button`; yours to change.
 //!
 //! shadcn's six variants on the materials: **Default** (ink, a view's one primary action), **Secondary** (raised), **Outline**,
 //! **Ghost**, **Destructive** and **Link**. Three sizes. Words, an icon and words, a trailing icon, or an icon alone (the label is then
@@ -17,9 +17,11 @@
 //! Use [`Button::name`] for a name that says more than the words ("Stop Kitten 1" on a button that reads "Stop") and
 //! [`Button::toggle`] for a button that is on or off; both are set on the face.
 
-use rune::{El, Icon, row, text};
+use std::rc::Rc;
 
-use super::base::{ButtonVariant, Parts, Press, Shape, Size, SizeExt, State, Theme, glyph, hit_area, paint_state, press, recipes, spinner_in, states};
+use rune::{El, Icon, Tx, row, text};
+
+use super::base::{ButtonVariant, Parts, Shape, Size, SizeExt, State, Theme, glyph, hit_area, paint_state, recipes, spinner_in, states};
 
 pub struct Button<S: 'static> {
     key: String,
@@ -37,7 +39,7 @@ pub struct Button<S: 'static> {
     pinned: Option<State>,
     full: bool,
     recipe: Option<Box<dyn Fn(Parts) -> Parts>>,
-    press: Option<Press<S>>,
+    press: Option<Rc<dyn Fn(&mut S, &mut Tx)>>,
     first: bool,
     default: bool,
     on_return: bool,
@@ -145,7 +147,13 @@ impl<S: 'static> Button<S> {
     }
 
     pub fn on_press(mut self, f: impl Fn(&mut S) + 'static) -> Self {
-        self.press = Some(press(f));
+        self.press = Some(Rc::new(move |s: &mut S, _: &mut Tx| f(s)));
+        self
+    }
+
+    /// As [`Button::on_press`], for a press that focuses, scrolls, animates or opens something: it is handed Rune's `Tx`.
+    pub fn on_press_tx(mut self, f: impl Fn(&mut S, &mut Tx) + 'static) -> Self {
+        self.press = Some(Rc::new(f));
         self
     }
 
@@ -196,10 +204,14 @@ impl<S: 'static> Button<S> {
         }
         let press = self.press.filter(|_| live);
         if let Some(f) = press.clone() {
-            face = face.on_press(move |s: &mut S| f(s));
+            face = face.on_press(move |s: &mut S, tx: &mut Tx| f(s, tx));
         }
-        let x = if self.icon_only { t.control.slop(h) } else { 0.0 };
-        let hit = hit_area(&self.key, face, x, t.control.slop(h), press);
+        let (x, y) = (if self.icon_only { t.control.slop(h) } else { 0.0 }, t.control.slop(h));
+        let mut hit = hit_area::<S>(&self.key, face, x, y, None);
+        // Without room to add, the hit area is the face itself, which has its press.
+        if let Some(f) = press.filter(|_| x > 0.0 || y > 0.0) {
+            hit = hit.on_press(move |s: &mut S, tx: &mut Tx| f(s, tx));
+        }
         if self.full { hit.w_full() } else { hit }
     }
 }

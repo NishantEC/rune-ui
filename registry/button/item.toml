@@ -2,7 +2,7 @@
 schema = 1
 name = "button"
 title = "Button"
-version = "0.10.0"
+version = "0.11.0"
 type = "component"
 group = "actions"
 description = "Default (ink), secondary (raised), outline, ghost, destructive and link; three sizes; icon, loading, selected."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "button.rs"
 target = "src/ui/button.rs"
-sha256 = "236c93fc8b2c5997cb0f24ff97e26143b3fb811b038bc4f7c489bdd2a01dfb65"
+sha256 = "539a81a04ac62972a55c44dc27c72e9e18214030451b5a5b6721aaaa1d925a44"
 
 # Copied only once the gallery block is installed.
 [[files]]
