@@ -52,13 +52,13 @@ fn escape(rt: &mut Runtime<App>) {
 use rune::{Key, KeyEvent, Mods};
 
 #[test]
-fn a_dialog_fades_in_and_grows_from_098_over_200ms_and_leaves_quicker() {
+fn a_dialog_fades_in_and_grows_from_096_over_200ms_and_leaves_quicker() {
     let mut rt = item("dialog", false);
     press(&mut rt, "dialog-open");
     rt.frame(1.0 / 60.0);
     let (first, o) = (rt.presented("dialog-demo-dialog").expect("the dialog is mounted").0, opacity(&rt, "dialog-demo-dialog"));
     assert!(o > 0.0 && o < 0.6, "it starts faded, not drawn whole: {o}");
-    assert!(first[2] < 440.0 && first[2] > 440.0 * 0.97, "it starts a little smaller (0.98), not 0.9: {first:?}");
+    assert!(first[2] < 440.0 && first[2] > 440.0 * 0.95, "it starts a little smaller (0.96), not 0.9: {first:?}");
     assert!(opacity(&rt, "dialog-demo-scrim") < 0.6, "the scrim fades with it");
     let arrive = until(&mut rt, |rt| opacity(rt, "dialog-demo-dialog") > 0.995);
     assert!((150.0..=230.0).contains(&arrive), "arrives in about 200 ms: {arrive}");
@@ -98,7 +98,7 @@ fn an_alert_dialog_arrives_as_a_dialog_does() {
 }
 
 #[test]
-fn a_sheet_slides_32_points_from_its_edge_while_it_fades() {
+fn a_sheet_slides_24_points_from_its_edge_while_it_fades() {
     let mut rt = item("sheet", false);
     let (open, key) = ("sheet-open", "sheet-demo-sheet");
     press(&mut rt, open);
@@ -106,7 +106,7 @@ fn a_sheet_slides_32_points_from_its_edge_while_it_fades() {
     let r = rt.presented(key).expect("the sheet is mounted").0;
     assert!(opacity(&rt, key) < 0.6, "it fades in");
     let rest = W - r[2];
-    assert!(r[0] > rest + 2.0 && r[0] <= rest + 32.0, "it starts out to the right of its place by less than 32: {r:?}");
+    assert!(r[0] > rest + 2.0 && r[0] <= rest + 24.0, "it starts out to the right of its place by less than 24: {r:?}");
     until(&mut rt, |rt| opacity(rt, key) > 0.995);
     assert!((rt.presented(key).unwrap().0[0] - rest).abs() < 0.5, "and rests against the edge");
     escape(&mut rt);
@@ -123,7 +123,7 @@ fn under_reduce_motion_a_sheet_does_not_slide() {
     assert!((r[0] + r[2] - W).abs() < 0.5, "it is against the edge from the first frame: {r:?}");
 }
 
-/// A floating surface (a menu or a popover): faded and a little small on its first frame, there in about 150 ms, gone in less.
+/// A floating surface (a menu or a popover): faded and a little small on its first frame, there in about 120 ms, gone in less.
 fn floating(item_name: &str, trigger: &str, surface: &str) {
     let mut rt = item(item_name, false);
     press(&mut rt, trigger);
@@ -133,8 +133,8 @@ fn floating(item_name: &str, trigger: &str, surface: &str) {
     let arrive = until(&mut rt, |rt| opacity(rt, surface) > 0.995);
     settle(&mut rt);
     let rest = rt.presented(surface).unwrap().0;
-    assert!((100.0..=190.0).contains(&arrive), "{surface} arrives in about 150 ms: {arrive}");
-    assert!(first[2] < rest[2] && first[2] > rest[2] * 0.97, "{surface} grows from 0.98, not 0.97 or 0.9: {} of {}", first[2], rest[2]);
+    assert!((80.0..=160.0).contains(&arrive), "{surface} arrives in about 120 ms: {arrive}");
+    assert!(first[2] < rest[2] && first[2] > rest[2] * 0.95, "{surface} grows from 0.96, not 0.9: {} of {}", first[2], rest[2]);
     escape(&mut rt);
     let leave = until(&mut rt, |rt| rt.presented(surface).is_none());
     assert!(leave < arrive, "{surface} leaves ({leave} ms) quicker than it arrived ({arrive} ms)");
@@ -146,12 +146,12 @@ fn floating(item_name: &str, trigger: &str, surface: &str) {
 }
 
 #[test]
-fn a_dropdown_menu_fades_in_and_grows_from_098_in_150ms() {
+fn a_dropdown_menu_fades_in_and_grows_from_096_in_120ms() {
     floating("dropdown_menu", "dropdown-demo-trigger", "dropdown-demo-content");
 }
 
 #[test]
-fn a_popover_fades_in_and_grows_from_098_in_150ms() {
+fn a_popover_fades_in_and_grows_from_096_in_120ms() {
     floating("popover", "popover-demo-trigger", "popover-demo-panel");
 }
 
@@ -165,17 +165,17 @@ fn shown(rt: &Runtime<App>) -> bool {
 }
 
 #[test]
-fn a_tooltip_opens_after_600ms_of_rest_and_at_once_within_400ms_of_the_last() {
+fn a_tooltip_opens_after_500ms_of_rest_and_at_once_within_300ms_of_the_last() {
     let mut rt = item("tooltip", false);
     hover(&mut rt, "tooltip-trigger");
     let open = until(&mut rt, shown);
-    assert!((590.0..=640.0).contains(&open), "opens after 600 ms of rest: {open}");
-    // The gap to its element is 4 points.
+    assert!((490.0..=540.0).contains(&open), "opens after 500 ms of rest: {open}");
+    // The gap to its element is 6 points.
     let (_, tip) = rt.help_tooltip().unwrap();
     let trigger = rt.elements().into_iter().find(|e| e.key.as_deref() == Some("tooltip-trigger")).unwrap().rect;
     let gap = (tip[1] - (trigger[1] + trigger[3])).abs().min((trigger[1] - (tip[1] + tip[3])).abs());
-    assert!((gap - 4.0).abs() < 0.6, "4 points from its element: {gap} ({tip:?} vs {trigger:?})");
-    // Away: it hides; back within 400 ms it opens at once.
+    assert!((gap - 6.0).abs() < 0.6, "6 points from its element: {gap} ({tip:?} vs {trigger:?})");
+    // Away: it hides; back within 300 ms it opens at once.
     rt.pointer_move(5.0, 5.0);
     let hidden = until(&mut rt, |rt| !shown(rt));
     assert!(hidden < 300.0, "it hides when the pointer leaves: {hidden}");
@@ -237,7 +237,7 @@ mod stack {
 }
 
 #[test]
-fn a_stacked_stack_folds_older_toasts_behind_the_newest_peeking_12_points_each_10_percent_smaller() {
+fn a_stacked_stack_folds_older_toasts_behind_the_newest_peeking_8_points_each_5_percent_smaller() {
     use stack::*;
     let mut rt = app(gallery::ui::toast::Position::TopTrailing, 52.0, true, false);
     for _ in 0..3 {
@@ -251,26 +251,26 @@ fn a_stacked_stack_folds_older_toasts_behind_the_newest_peeking_12_points_each_1
     assert_eq!(front[2], 360.0);
     for (key, step) in [("toasts-2", 1.0_f32), ("toasts-1", 2.0)] {
         let r = rect(&rt, key);
-        let (want_w, peek) = (360.0 * (1.0 - 0.1 * step), 12.0 * step);
+        let (want_w, peek) = (360.0 * (1.0 - 0.05 * step), 8.0 * step);
         assert!((r[2] - want_w).abs() < 0.6, "{key} is {step} steps smaller: {} (wanted {want_w})", r[2]);
         assert!(((r[1] + r[3]) - (front[1] + front[3]) - peek).abs() < 0.6, "{key} peeks {peek} past the front: {r:?} under {front:?}");
         assert!((r[0] + r[2] / 2.0 - (front[0] + front[2] / 2.0)).abs() < 0.6, "{key} stays centred behind it");
     }
-    // The pointer on the stack spreads it into a list, 12 apart, newest on top, and leaving folds it again.
+    // The pointer on the stack spreads it into a list, 8 apart, newest on top, and leaving folds it again.
     let (x, y) = (front[0] + 40.0, front[1] + 20.0);
     rt.pointer_move(x, y);
     settle(&mut rt);
     let (a, b, c) = (rect(&rt, "toasts-3"), rect(&rt, "toasts-2"), rect(&rt, "toasts-1"));
     assert_eq!((a[2], b[2], c[2]), (360.0, 360.0, 360.0), "every toast is whole size: {a:?} {b:?} {c:?}");
-    assert!((b[1] - (a[1] + a[3]) - 12.0).abs() < 0.6 && (c[1] - (b[1] + b[3]) - 12.0).abs() < 0.6, "12 points apart, newest on top: {a:?} {b:?} {c:?}");
+    assert!((b[1] - (a[1] + a[3]) - 8.0).abs() < 0.6 && (c[1] - (b[1] + b[3]) - 8.0).abs() < 0.6, "8 points apart, newest on top: {a:?} {b:?} {c:?}");
     assert!(rt.state.host.paused(), "and the timers stop");
     rt.pointer_move(5.0, 5.0);
     settle(&mut rt);
-    assert!((rect(&rt, "toasts-2")[2] - 324.0).abs() < 0.6, "the pointer leaving folds it");
+    assert!((rect(&rt, "toasts-2")[2] - 342.0).abs() < 0.6, "the pointer leaving folds it");
 }
 
 #[test]
-fn a_stacked_toast_slides_in_from_its_edge_over_half_a_second_and_leaves_in_less() {
+fn a_stacked_toast_slides_in_from_its_edge_as_something_large_and_leaves_in_less() {
     use stack::*;
     let mut rt = app(gallery::ui::toast::Position::TopTrailing, 0.0, true, false);
     press(&mut rt, "add");
@@ -279,7 +279,7 @@ fn a_stacked_toast_slides_in_from_its_edge_over_half_a_second_and_leaves_in_less
     assert!(first[0] > W - 16.0 - 360.0 + 150.0, "its first frame is well out toward the right edge: {first:?}");
     assert!(opacity(&rt, "toasts-1") < 0.6, "and faded");
     let arrive = until(&mut rt, |rt| (rt.presented("toasts-1").unwrap().0[0] - (W - 16.0 - 360.0)).abs() < 0.2 && opacity(rt, "toasts-1") > 0.995);
-    assert!((300.0..=560.0).contains(&arrive), "it lands within the half second: {arrive}");
+    assert!((150.0..=360.0).contains(&arrive), "it lands in about 0.3 s: {arrive}");
     rt.update(|s, _| {
         s.host.dismiss(1);
     });
@@ -416,7 +416,7 @@ mod sticky {
         let file = FileDiff { path: "src/lib.rs".to_owned(), lines };
         let mut rt = Runtime::new(Mini { file, sticky }, mini_view, (W, 500.0), Env { system_dark: false, scale: 1.0 });
         settle(&mut rt);
-        assert_eq!(HEADER_HEIGHT, 32.0);
+        assert_eq!(HEADER_HEIGHT, 36.0);
         rt
     }
 

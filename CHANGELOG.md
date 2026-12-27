@@ -4,6 +4,18 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.17.0 keep `53f6d36a`; 0.18.0 and 0.19.0 use `ab03fbb1`; 0.20.0 uses `2dbc911b`.
 
+## 0.21.0 (2026-12-27)
+
+The movement values and the Slate theme were chosen anew, each from what it is for.
+
+- A menu, popover or tooltip arrives in 120 ms and leaves in half of that; popups and dialogs grow from 0.96.
+- A tooltip waits half a second, opens at once for 0.3 s after one closed, and stands 6 points from its element, 8 from the window's edge.
+- A stacked toast moves as something large does (the theme's `slow_ms` and ease-out); older ones peek 8 points, each a twentieth smaller.
+- A sheet slides 24 points. A send button that cannot be pressed is at 0.4. The filled chat bubble has a smaller corner and less height.
+- A file diff's sticky header is 36 points.
+- `Motion::QUINT` is gone: the one ease-out is used.
+- **Slate** is a new set of colours and sizes (13 point words).
+
 ## 0.20.0 (2026-12-25)
 
 Rune moves to `2dbc911b` (2026-12-23). Rust stays at 1.99.1, and nothing in an app's code has to change.

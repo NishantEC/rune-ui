@@ -1,4 +1,4 @@
-//! rune-ui registry: diff 0.14.0 Copied into your app by `rune-ui add diff`; yours to change.
+//! rune-ui registry: diff 0.14.1 Copied into your app by `rune-ui add diff`; yours to change.
 //!
 //! A unified diff, one file at a time, on the slab: a header line (a chevron, the path cut at its start so the file name stays, and
 //! `+n −n` in the success and danger inks) that folds the file open or shut, then its lines in a monospaced face: added lines on the
@@ -21,7 +21,7 @@
 //! counted from each hunk header (`@@ -10,7 +10,9 @@`), blank on a removed line's new side and an added line's old side and on a
 //! continuation row; [`line_numbers`] gives them as data. **Colour** (`syntax(true)`, or `language("rust")`): the lines are coloured by
 //! the same highlighter `CodeBlock` uses (`rune_kit::syntax`), the old side and the new side each read as a whole so a string or comment
-//! that runs across lines stays one. **Header** (`sticky_header(true)`): the header is 32 points (`HEADER_HEIGHT`) high, has the slab's
+//! that runs across lines stays one. **Header** (`sticky_header(true)`): the header is `HEADER_HEIGHT` high, has the slab's
 //! fill and stays at the top of the scrolling area while its file's lines pass under it. `change(Change)` puts an icon for what happened
 //! to the file (added, deleted, modified, renamed) before the path, in its meaning's ink; `copy_path(f)` adds a Copy path button after the
 //! figures (`copied(true)` shows a check; `f` runs after the path is on the clipboard); `on_open_path(f)` makes the path itself a
@@ -46,7 +46,7 @@ use super::base::{Press, Shape, Theme, bar_x, glyph, hit_area, paint, paint_stat
 use super::icons;
 
 /// The height of a sticky header, in points.
-pub const HEADER_HEIGHT: f32 = 32.0;
+pub const HEADER_HEIGHT: f32 = 36.0;
 
 /// What happened to a file, for the header's icon.
 #[non_exhaustive]

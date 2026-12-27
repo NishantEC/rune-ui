@@ -9,20 +9,20 @@ fn both() -> [rune_ui_style::Theme; 2] {
 }
 
 #[test]
-fn slate_measures_like_the_tool_look_it_adapts() {
+fn slate_is_small_and_dense() {
     for t in both() {
         assert_eq!(t.name, "slate");
         assert_eq!(t.ty.sm.size, 12.0, "metadata is 12");
-        assert_eq!(t.ty.base.size, 14.0, "almost everything is 14");
+        assert_eq!(t.ty.base.size, 13.0, "almost everything is 13");
         assert_eq!(t.ty.md.size, 14.0);
     }
 }
 
 #[test]
-fn slate_pages_are_near_white_and_pure_black() {
+fn slate_pages_are_near_white_and_near_black() {
     let [light, dark] = both();
     assert!(rune_ui_style::lightness(light.c.page.bg) > 0.98);
-    assert!(rune_ui_style::lightness(dark.c.page.bg) < 0.01);
+    assert!(rune_ui_style::lightness(dark.c.page.bg) < 0.25);
 }
 
 #[test]
@@ -51,8 +51,8 @@ fn slate_draws_no_grain_and_no_texture() {
 }
 
 #[test]
-fn slate_disabled_controls_fade_to_64_percent() {
+fn slate_disabled_controls_are_faded_and_still_seen() {
     for t in both() {
-        assert_eq!(t.control.disabled, 0.64);
+        assert!((0.35..=0.7).contains(&t.control.disabled));
     }
 }

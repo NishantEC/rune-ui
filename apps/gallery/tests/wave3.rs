@@ -137,7 +137,7 @@ fn a_theme_with_reduced_motion_draws_every_moving_item_still() {
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);
     rt.frame(1.0 / 60.0);
-    // Under the flag a menu only fades (one `tick`, `Theme::presence`); with motion it also grows from 0.98 (tests/motion.rs measures both).
+    // Under the flag a menu only fades (one `tick`, `Theme::presence`); with motion it also grows from `pop_scale` (tests/motion.rs measures both).
     let still = rt.presented("m-menu-content").unwrap();
     let mut moving = motion(false);
     let (x, y) = moving.find("m-trigger").unwrap();

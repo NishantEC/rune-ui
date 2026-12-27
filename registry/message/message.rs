@@ -195,7 +195,7 @@ impl Message {
                 let bubble = match self.bubble {
                     Bubble::Quiet => bubble.px(t.metrics.pad_md).py(t.space.at(2.5)).fill(t.c.muted.bg),
                     Bubble::Well => paint(bubble.px(t.space.at(4.0)).py(t.space.at(2.5)), &t.mat.well.base),
-                    Bubble::Filled => bubble.px(t.space.at(3.0)).py(t.space.at(2.5)).radius(t.radius.xxl).fill(t.c.subtle.bg),
+                    Bubble::Filled => bubble.px(t.space.at(3.0)).py(t.space.at(2.0)).radius(t.radius.xl).fill(t.c.subtle.bg),
                 };
                 stack = stack.items_end().child(bubble);
                 let mut outer = col().items_end().min_w(0.0).child(stack);

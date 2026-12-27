@@ -2,7 +2,7 @@
 schema = 1
 name = "dialog"
 title = "Dialog"
-version = "0.14.0"
+version = "0.14.1"
 type = "component"
 group = "overlays"
 description = "A modal panel over a scrim: focus trapped, Escape and a press outside close it; the body can scroll between a fixed header and footer."
@@ -20,7 +20,7 @@ stories = ["button", "input"]
 [[files]]
 path = "dialog.rs"
 target = "src/ui/dialog.rs"
-sha256 = "6a6833c1fb79662a4150ba8c02bd509154137b268abbaf56c6837bf36229e7a4"
+sha256 = "70870b5ea1dd5e0a2cf5013cf891764819f0cf391555a038b1849bc85870250d"
 
 # Copied only once the gallery block is installed.
 [[files]]

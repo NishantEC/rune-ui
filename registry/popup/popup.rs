@@ -1,4 +1,4 @@
-//! rune-ui registry: popup 0.13.0 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
+//! rune-ui registry: popup 0.13.1 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
 //! rune-ui on Rune's core behaviour, not rune-kit's list. `rune-ui add` brings it with them.
 //!
 //! * **Placement**: anchored under its trigger with a 4 point gap, sharing the trigger's left edge and at least its width; it is as
@@ -16,8 +16,8 @@
 //! * **A list beside a row** (`Row::rows` with `Popup::beside`): the row ends in a chevron. Resting on it, a press, Right, Return or
 //!   Space opens its rows at its side (the other side when there is no room), one at a time and one level deep; Left or Escape goes
 //!   back to the row and leaves the list open. The way there may cross other rows: they close it only when the pointer rests on them.
-//! * **Motion** (the values are in `Motion`): in from 0.98 (`pop_scale`) and transparent, growing from the trigger's side, over 150 ms
-//!   (`POP_MS`), out in 90 (`EXIT_RATIO`); when the theme says Reduce Motion (`Theme::reduced_motion`) a plain fade of one `tick`.
+//! * **Motion** (the values are in `Motion`): in from `pop_scale` and transparent, growing from the trigger's side, over `POP_MS`
+//!   milliseconds, out in `EXIT_RATIO` of it; when the theme says Reduce Motion (`Theme::reduced_motion`) a plain fade of one `tick`.
 
 use std::rc::Rc;
 

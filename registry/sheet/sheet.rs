@@ -1,4 +1,4 @@
-//! rune-ui registry: sheet 0.13.0 Copied into your app by `rune-ui add sheet`; yours to change.
+//! rune-ui registry: sheet 0.13.1 Copied into your app by `rune-ui add sheet`; yours to change.
 //!
 //! A panel against one edge of the window over a scrim (settings, details, a form that needs room). The **floating** material, rounded
 //! only on its free edges, a title and a close button, then its body. Behaviour is Rune's `El::modal` (focus trapped, Escape and a press
@@ -8,8 +8,8 @@
 //! and the `footer` stay where they are and the body between them scrolls when it is too tall (it did not before 0.12.0, and a long
 //! form lost its buttons off a small window).
 //!
-//! **Motion** (the values are in `Motion`): the scrim fades over `base` (200 ms) and the sheet slides 32 points in from its edge while
-//! it fades, over the same; closing takes 0.6 of that, one `tick`. Under Reduce Motion both are a plain fade of one `tick`.
+//! **Motion** (the values are in `Motion`): the scrim fades over `base` (200 ms) and the sheet slides `SLIDE` points in from its edge while
+//! it fades, over the same; closing takes `EXIT_RATIO` of that. Under Reduce Motion both are a plain fade of one `tick`.
 //!
 //! ```ignore
 //! Sheet::new("details", "Details").side(Side::Right).child(body).open(s.details).on_close(|s: &mut App| s.details = false).build(t, &mut layer)
@@ -144,7 +144,7 @@ pub fn mount<S: 'static>(t: &Theme, layer: &mut Vec<El>, key: &str, panel: El, s
 }
 
 /// `mount`, with a slide: the scrim fades over `base` and the panel slides `SLIDE` points in from its edge while it fades;
-/// closing takes 0.6 of that. Under Reduce Motion both are a fade of one `tick`.
+/// closing takes `EXIT_RATIO` of that. Under Reduce Motion both are a fade of one `tick`.
 pub fn mount_sliding<S: 'static>(t: &Theme, layer: &mut Vec<El>, key: &str, panel: El, side: Side, return_to: Option<&str>, close: Option<Press<S>>) {
     let panel = trap(panel, return_to, close);
     let base = t.motion.base_ms;
@@ -159,7 +159,7 @@ pub fn mount_sliding<S: 'static>(t: &Theme, layer: &mut Vec<El>, key: &str, pane
 }
 
 /// How far a sheet travels from its edge as it arrives, in points.
-pub const SLIDE: f32 = 32.0;
+pub const SLIDE: f32 = 24.0;
 
 fn trap<S: 'static>(mut panel: El, return_to: Option<&str>, close: Option<Press<S>>) -> El {
     if let Some(k) = return_to {

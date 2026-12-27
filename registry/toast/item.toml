@@ -2,7 +2,7 @@
 schema = 1
 name = "toast"
 title = "Toast"
-version = "0.12.1"
+version = "0.12.2"
 type = "component"
 group = "display"
 description = "A short message on the floating material with one action and a close button; a stack at the bottom (trailing or centre) and a host that times, pauses and dismisses them."
@@ -20,7 +20,7 @@ stories = []
 [[files]]
 path = "toast.rs"
 target = "src/ui/toast.rs"
-sha256 = "3c593eb8cade5b3b983845db8637becf62da22d94f951c01036e468d158a82d2"
+sha256 = "d7450ae4c9f6fa815a9760c4c5266bdf10d051292cd57a21cc8317b56a188a5b"
 
 # Copied only once the gallery block is installed.
 [[files]]

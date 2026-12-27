@@ -2,7 +2,7 @@
 schema = 1
 name = "popover"
 title = "Popover"
-version = "0.5.2"
+version = "0.5.3"
 type = "component"
 group = "overlays"
 description = "A floating panel beside its trigger; a press outside or Escape closes it."
@@ -20,7 +20,7 @@ stories = ["button", "switch"]
 [[files]]
 path = "popover.rs"
 target = "src/ui/popover.rs"
-sha256 = "158c9b8f1a095379d559218195673a5df7c08e2b63abd27310e798e9b38610a7"
+sha256 = "350809cfa147d6e202898e8355a65d96ea55d181fce780070f82e3aa3981f662"
 
 # Copied only once the gallery block is installed.
 [[files]]

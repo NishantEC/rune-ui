@@ -1,4 +1,4 @@
-//! rune-ui registry: toast 0.12.1. Copied into your app by `rune-ui add toast`; yours to change.
+//! rune-ui registry: toast 0.12.2. Copied into your app by `rune-ui add toast`; yours to change.
 //!
 //! A short message that comes and goes: the **floating** material, an optional meaning icon, a title and a line under it, one action
 //! ("Undo") and a close button. It is a polite live region, so assistive technology reads each new toast without moving focus.
@@ -14,9 +14,9 @@
 //!   newest toast is yours: bind it and send focus to [`ToastHost::focus_target`].
 //!
 //! **Stacked mode** (`Toasts::stacked(true)`): the newest toast is in front at full size and each older one is a plate behind
-//! it, 10% smaller for each step back and peeking 12 points past it (`PEEK`); the pointer over the stack or focus inside it (the same
-//! moment the timers stop) spreads them into a list, newest nearest the window's edge, 12 points apart. A toast comes in from its edge
-//! over 0.5 s on an ease-out-quint (`Motion::QUINT`) and leaves in 0.3; its close button is a small round button on the toast's top
+//! it, a little smaller for each step back (`STEP`) and peeking past it (`PEEK`); the pointer over the stack or focus inside it (the same
+//! moment the timers stop) spreads them into a list, newest nearest the window's edge, `GAP` apart. A toast comes in from its edge
+//! as something large does (`slow_ms`, the theme's one ease-out); its close button is a small round button on the toast's top
 //! right corner instead of in its row (`Toast::corner_close`). Under Reduce Motion each is a plain fade of one `tick`. Where the stack
 //! sits is the app's choice (`Position`, and `edge_gap` for room under a top bar or over a composer). Without `stacked`, toasts are the
 //! flat list they were.
@@ -29,8 +29,8 @@
 
 use std::rc::Rc;
 
-use rune::{Curve, Easing, Edge, El, Key, KeyEvent, Shadow, Spring, SpringPair, Transition, Tx, col, el, row, text};
-use rune_ui_style::{ButtonVariant, Motion, Recipe, Size, weight};
+use rune::{Curve, Edge, El, Key, KeyEvent, Shadow, Spring, SpringPair, Transition, Tx, col, el, row, text};
+use rune_ui_style::{ButtonVariant, Recipe, Size, weight};
 
 use super::base::{Pick, Press, Shape, Theme, Tone, glyph, paint};
 use super::button::Button;
@@ -49,11 +49,11 @@ pub struct Toast<S: 'static> {
 /// A toast's width, in points.
 pub const WIDTH: f32 = 360.0;
 /// How far each older toast of a stacked stack peeks past the one in front, in points.
-pub const PEEK: f32 = 12.0;
+pub const PEEK: f32 = 8.0;
 /// The gap between toasts of an expanded stack, in points.
-pub const GAP: f32 = 12.0;
+pub const GAP: f32 = 8.0;
 /// How much smaller each step back is, as a share of full size.
-pub const STEP: f32 = 0.1;
+pub const STEP: f32 = 0.05;
 
 impl<S: 'static> Toast<S> {
     pub fn new(key: impl Into<String>, title: impl Into<String>) -> Toast<S> {
@@ -453,7 +453,7 @@ impl<S: 'static> Toasts<S> {
     }
 
     /// The stack: older toasts are plates behind the newest, spread into a list while the pointer or focus is on them, each with
-    /// its close button on its corner, in from its edge over 0.5 s. Off by default: a flat list.
+    /// its close button on its corner, in from its edge. Off by default: a flat list.
     pub fn stacked(mut self, on: bool) -> Self {
         self.stacked = on;
         self
@@ -559,18 +559,16 @@ impl<S: 'static> Toasts<S> {
     }
 }
 
-/// A stacked toast's way in and out: from its edge, over 0.5 s on the ease-out-quint, leaving in 0.3. A fade of one `tick` under Reduce Motion.
+/// A stacked toast's way in and out: from its edge, as something large that moves. A fade of one `tick` under Reduce Motion.
 fn arrive(t: &Theme, toast: El, edge: Edge) -> El {
-    let quint = Easing::cubic(Motion::QUINT[0], Motion::QUINT[1], Motion::QUINT[2], Motion::QUINT[3]);
-    t.presence_on(toast, Transition::move_edge(edge).combined(Transition::opacity()), Curve::tween(0.5, quint), Curve::tween(0.5 * Motion::EXIT_RATIO, quint))
+    t.presence_on(toast, Transition::move_edge(edge).combined(Transition::opacity()), t.motion.enter(t.motion.slow_ms), t.motion.exit(t.motion.slow_ms))
 }
 
 /// An older toast of a folded stack: the toast's own surface at the front toast's size, `STEP` smaller for each step back and sliding
 /// `PEEK` past it, about the edge it peeks out of, so only that much shows. Its words are not drawn.
 fn plate(t: &Theme, key: String, index: usize, top: bool) -> El {
     let (scale, peek) = (1.0 - STEP * index as f32, PEEK * index as f32);
-    let quint = Easing::cubic(Motion::QUINT[0], Motion::QUINT[1], Motion::QUINT[2], Motion::QUINT[3]);
-    let curve = if t.reduced_motion { Curve::tween(0.0, quint) } else { Curve::tween(0.5, quint) };
+    let curve = if t.reduced_motion { Curve::tween(0.0, t.motion.easing()) } else { t.motion.enter(t.motion.slow_ms) };
     let surface = Recipe::new().fill(t.c.floating.bg).shadows(&t.elevation.md).shadow(Shadow { spread: 1.0, color: t.c.line, ..Shadow::default() });
     paint(el().key(key).absolute(0.0, 0.0).w_full().h_full().radius(t.radius.lg).round_as(t), &surface)
         .a11y_hidden()
