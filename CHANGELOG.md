@@ -4,6 +4,10 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.17.0 keep `53f6d36a`; 0.18.0 and 0.19.0 use `ab03fbb1`; 0.20.0 uses `2dbc911b`.
 
+## 0.21.1 (2026-12-27)
+
+- `Motion::REVEAL_MS` and `Motion::TURN_MS` are gone: nothing read them.
+
 ## 0.21.0 (2026-12-27)
 
 The movement values and the Slate theme were chosen anew, each from what it is for.

@@ -239,7 +239,7 @@ mod stack {
 #[test]
 fn a_stacked_stack_folds_older_toasts_behind_the_newest_peeking_8_points_each_5_percent_smaller() {
     use stack::*;
-    let mut rt = app(gallery::ui::toast::Position::TopTrailing, 52.0, true, false);
+    let mut rt = app(gallery::ui::toast::Position::TopTrailing, 48.0, true, false);
     for _ in 0..3 {
         rt.update(|s, _| {
             s.host.push(gallery::ui::toast::ToastSpec::new("A message").description("With a line under it").sticky());
@@ -247,7 +247,7 @@ fn a_stacked_stack_folds_older_toasts_behind_the_newest_peeking_8_points_each_5_
         settle(&mut rt);
     }
     let front = rect(&rt, "toasts-3");
-    assert!((front[0] + front[2] - (W - 16.0)).abs() < 0.5 && (front[1] - (16.0 + 52.0)).abs() < 0.5, "the front toast is at the top right, 52 under the margin: {front:?}");
+    assert!((front[0] + front[2] - (W - 16.0)).abs() < 0.5 && (front[1] - (16.0 + 48.0)).abs() < 0.5, "the front toast is at the top right, 48 under the margin: {front:?}");
     assert_eq!(front[2], 360.0);
     for (key, step) in [("toasts-2", 1.0_f32), ("toasts-1", 2.0)] {
         let r = rect(&rt, key);

@@ -309,10 +309,6 @@ pub struct Motion {
 impl Motion {
     pub const DEFAULT: Motion = Motion { fast_ms: 120.0, base_ms: 200.0, slow_ms: 300.0, ease_out: [0.2, 0.8, 0.2, 1.0], press_scale: 0.96, pop_scale: 0.96, drift: 4.0 };
 
-    /// Streamed text: each new block fades in over this long, once (a name for apps; no component reads it).
-    pub const REVEAL_MS: f32 = 600.0;
-    /// The one loop (a working ring's turn, a live label's shimmer), in milliseconds.
-    pub const TURN_MS: f32 = 2400.0;
     /// A popup, menu, popover or tooltip arrives over this long: the person asked for it and waits to read it, so it is as quick as a hover.
     /// It leaves in `EXIT_RATIO` of it.
     pub const POP_MS: f32 = 120.0;
@@ -413,9 +409,9 @@ mod tests {
     }
 
     #[test]
-    fn motion_has_the_design_bars_five_names_and_an_exit_quicker_than_its_enter() {
+    fn motion_has_three_named_durations_and_an_exit_quicker_than_its_enter() {
         let m = Motion::DEFAULT;
-        assert_eq!((m.tick_ms(), m.base_ms, m.glide_ms(), Motion::REVEAL_MS, Motion::TURN_MS), (120.0, 200.0, 300.0, 600.0, 2400.0));
+        assert_eq!((m.tick_ms(), m.base_ms, m.glide_ms()), (120.0, 200.0, 300.0));
         assert!((m.exit(Motion::POP_MS).logical_duration() - 0.06).abs() < 1e-6, "a popup leaves in half of its way in");
         let (enter, exit) = (m.enter(m.base_ms).logical_duration(), m.exit(m.base_ms).logical_duration());
         assert!((enter - 0.2).abs() < 1e-6, "{enter}");
