@@ -4,6 +4,11 @@ The README's release sections (`0.9.0: what the first app needed`, `0.10.0: clos
 conversation`) carry the full tables of options and keys; this file is the short version for people upgrading. rune-ui is pinned to
 one Rune rev per release (`RUNE_REV`); 0.10.0 to 0.17.0 keep `53f6d36a`; 0.18.0 and 0.19.0 use `ab03fbb1`; 0.20.0 uses `2dbc911b`.
 
+## 0.22.0 (2026-12-28)
+
+- **Popup** 0.14.0: `in_place`, for a finger. A row's list slides into the menu's own place under a row that leads back, in place of
+  opening at its side, which needs room there and a pointer that rests. Off unless set; with it off nothing changes.
+
 ## 0.21.1 (2026-12-27)
 
 - `Motion::REVEAL_MS` and `Motion::TURN_MS` are gone: nothing read them.

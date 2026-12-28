@@ -2,8 +2,10 @@
 //! DropdownMenu opened in a tall window shows every row; in a small one it is limited by the room on the side it opens, flips above
 //! near the bottom, and the keys scroll the highlighted row into view in both directions. A cap the caller sets still holds.
 
-use gallery::{App, apply_scene, set_headless, view};
-use rune::{Env, Key, KeyEvent, Mods, Runtime};
+use gallery::ui::popup::{Entry, Mount, Popup, Row};
+use gallery::{App, apply_scene, set_headless, ui, view};
+use rune::{Cx, El, Env, Key, KeyEvent, Mods, Runtime, Side, col, el};
+use rune_ui_style::Theme;
 
 const W: f32 = 1320.0;
 
@@ -184,4 +186,62 @@ fn a_row_opens_a_list_beside_it_for_the_pointer_and_for_the_keys() {
     assert_eq!(focused(&rt).as_deref(), Some("dropdown-deep-acme"));
     key(&mut rt, Key::Enter);
     assert!(drawn(&rt, "dropdown-deep-content").is_none(), "chosen");
+}
+
+/// A menu for a finger: what `Move` opens stands where the menu did.
+#[derive(Default)]
+struct Finger {
+    open: bool,
+    within: Option<String>,
+    chosen: Option<&'static str>,
+}
+
+fn finger_view(s: &Finger, _: &mut Cx<Finger>) -> El {
+    let t = Theme::from_json(rune_ui_themes::DEFAULT, false).unwrap();
+    let mut layer = Vec::new();
+    let page = col().key("page").w_full().h_full().padding(24.0).child(el().key("finger-trigger").size(40.0, 24.0).on_press(|s: &mut Finger| s.open = true));
+    if s.open {
+        let mut menu = Popup::<Finger>::new("finger", "menu", "Menu").beside(s.within.clone(), |s: &mut Finger, row| s.within = row);
+        menu.in_place = true;
+        let home = Row::new("Home").key("finger-home").on_select(|s: &mut Finger| s.chosen = Some("home"));
+        menu.entries = vec![Entry::Row(Row::new("Rename").key("finger-rename")), Entry::Row(Row::new("Move to").key("finger-move").rows(vec![Entry::Row(home)]))];
+        let close = ui::base::press(|s: &mut Finger| (s.open, s.within) = (false, None));
+        let surface = menu.surface(&t, close.clone());
+        ui::popup::mount(&t, &mut layer, surface, Mount { key: "finger", anchor: "finger-trigger", side: Side::Bottom, return_to: "finger-trigger" }, close);
+    }
+    ui::base::overlay_root(page, layer)
+}
+
+#[test]
+fn for_a_finger_a_rows_list_takes_the_menus_place_and_leads_back() {
+    set_headless(false);
+    let mut rt = Runtime::new(Finger::default(), finger_view, (W, 600.0), Env { system_dark: false, scale: 1.0 });
+    let settle = |rt: &mut Runtime<Finger>| (0..90).for_each(|_| {
+        rt.frame(1.0 / 60.0);
+    });
+    let tap = |rt: &mut Runtime<Finger>, key: &str| {
+        let (x, y) = rt.find(key).unwrap_or_else(|| panic!("no {key} to press"));
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        settle(rt);
+    };
+    let shown = |rt: &Runtime<Finger>, key: &str| rt.presented(key).is_some();
+    settle(&mut rt);
+    tap(&mut rt, "finger-trigger");
+    let menu = rt.presented("finger-content").expect("open").0;
+    tap(&mut rt, "finger-move");
+    assert!(shown(&rt, "finger-home") && shown(&rt, "finger-move-back") && !shown(&rt, "finger-rename"), "its rows stand where the menu's did");
+    let inner = rt.presented("finger-content").expect("the same menu").0;
+    assert!((inner[0] - menu[0]).abs() < 0.5 && (inner[1] - menu[1]).abs() < 0.5, "in place, not at the side: {inner:?} vs {menu:?}");
+    tap(&mut rt, "finger-move-back");
+    assert!(shown(&rt, "finger-rename") && !shown(&rt, "finger-home"), "the way back");
+    // Escape leads back too, and only then closes.
+    tap(&mut rt, "finger-move");
+    rt.key(KeyEvent { key: Key::Escape, mods: Mods::default() });
+    settle(&mut rt);
+    assert!(shown(&rt, "finger-rename"), "one step back");
+    tap(&mut rt, "finger-move");
+    tap(&mut rt, "finger-home");
+    assert_eq!(rt.state.chosen, Some("home"));
+    assert!(!shown(&rt, "finger-content"), "a choice closes it");
 }
