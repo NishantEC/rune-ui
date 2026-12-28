@@ -1,4 +1,4 @@
-//! rune-ui registry: popup 0.14.0 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
+//! rune-ui registry: popup 0.15.0 The floating list that Select, DropdownMenu and ContextMenu open (and Combobox's rows): drawn by
 //! rune-ui on Rune's core behaviour, not rune-kit's list. `rune-ui add` brings it with them.
 //!
 //! * **Placement**: anchored under its trigger with a 4 point gap, sharing the trigger's left edge and at least its width; it is as
@@ -15,15 +15,20 @@
 //!   (`El::focus_return`). A press outside closes it (`rune_kit::scrim`); one on a separator or a disabled row does nothing.
 //! * **A list beside a row** (`Row::rows` with `Popup::beside`): the row ends in a chevron. Resting on it, a press, Right, Return or
 //!   Space opens its rows at its side (the other side when there is no room), one at a time and one level deep; Left or Escape goes
-//!   back to the row and leaves the list open. The way there may cross other rows: they close it only when the pointer rests on them.
+//!   back to the row and leaves the list open. The way there may cross other rows: while the pointer goes on towards the list (the
+//!   triangle from where it was to the list's near corners) they leave it open, however slow the hand; one that stops there gets the
+//!   other row after a moment.
 //! * **The same in place** (`Popup::in_place`, for a finger): a press on the row slides its rows into the list's place, under a row
 //!   that leads back; Left and Escape lead back too.
 //! * **Motion** (the values are in `Motion`): in from `pop_scale` and transparent, growing from the trigger's side, over `POP_MS`
 //!   milliseconds, out in `EXIT_RATIO` of it; when the theme says Reduce Motion (`Theme::reduced_motion`) a plain fade of one `tick`.
 
+use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use rune::{Align, El, Icon, Key, KeyEvent, Side, Transition, Tx, Vec2, col, el, row, text};
+use rune_kit::headless::{MenuAimConfig, MenuAimTracker};
 use rune_ui_style::{Motion, Radius, weight};
 
 use super::base::{Press, Shape, Theme, bar, glyph, paint, press};
@@ -38,7 +43,34 @@ pub type SetBeside<S> = Rc<dyn Fn(&mut S, Option<String>)>;
 type OpenRows<S> = (String, String, Vec<Entry<S>>, SetBeside<S>);
 
 /// How long the pointer rests on a row before its list opens, or before the open one of another row closes.
-pub const REST: std::time::Duration = std::time::Duration::from_millis(160);
+pub const REST: Duration = Duration::from_millis(160);
+/// On its way to a list beside it the pointer may stand still this long before another row takes over.
+const PATIENCE: Duration = Duration::from_millis(450);
+/// And may be on its way this long in all: no hand is slower.
+const LONGEST_WAY: Duration = Duration::from_secs(60);
+/// The triangle's corners stand this far beyond those of the list.
+const SLACK: f32 = 12.0;
+
+/// Where the lists are and how the pointer moves among them: one for a window.
+struct Aim(MenuAimTracker);
+
+fn aim() -> Rc<RefCell<Aim>> {
+    rune::runtime_slot(|| Aim(MenuAimTracker::with_config(MenuAimConfig::new().rest_timeout(PATIENCE).max_stall(LONGEST_WAY).corner_tolerance(SLACK))), None)
+}
+
+/// Tells [`Aim`] where the list keyed `list` stands and how the pointer moves in it. `from` is the list it opened beside.
+fn aimed(e: El, aim: &Rc<RefCell<Aim>>, list: &str, from: Option<&str>) -> El {
+    let (stands, moves) = (aim.clone(), aim.clone());
+    let (at, key, from) = (list.to_owned(), list.to_owned(), from.map(str::to_owned));
+    e.on_layout_any(move |rect, tx| {
+        stands.borrow_mut().0.record_layout(&at, rect);
+        tx.live_only();
+    })
+    .on_pointer_move_any(move |p, tx| {
+        moves.borrow_mut().0.record_pointer_move(&key, from.as_deref(), [p.window_x, p.window_y], tx.clock());
+        tx.live_only();
+    })
+}
 
 /// One row.
 pub struct Row<S: 'static> {
@@ -274,6 +306,11 @@ impl<S: 'static> Popup<S> {
         let total = entries.iter().filter(|e| matches!(e, Entry::Row(_))).count();
         let mut place = 0;
         let mut open_rows: Option<OpenRows<S>> = None;
+        // Lists beside rows: the triangle's state, and the key of the one that is open.
+        let aim = beside.as_ref().filter(|_| !in_place).map(|(open, _)| (aim(), open.as_ref().map(|row| format!("{row}-rows"))));
+        if let Some((aim, open)) = &aim {
+            aim.borrow_mut().0.sync_open_submenu(&self.key, open.as_deref());
+        }
         if let Some((row_key, name, set)) = &within {
             let (to, set) = (row_key.clone(), set.clone());
             let back = paint_row(t, &Row::<S>::new(name.clone()).icon(&icons::CHEVRON_LEFT), format!("{row_key}-back"), None)
@@ -329,10 +366,20 @@ impl<S: 'static> Popup<S> {
                     if let Some((_, set)) = beside.as_ref().filter(|_| !in_place) {
                         // Every row hears the pointer rest: its own list opens, or another's closes.
                         let (rest, to) = (set.clone(), mine.is_some().then(|| key.clone()));
-                        e = e.hover_delays(REST, std::time::Duration::ZERO).on_hover_change(move |s: &mut S, inside, _: &mut Tx| {
-                            if inside {
-                                rest(s, to.clone());
+                        let (aim, list, own) = (aim.clone(), self.key.clone(), format!("{key}-rows"));
+                        e = e.hover_delays(REST, Duration::ZERO).on_hover_change(move |s: &mut S, inside, tx: &mut Tx| {
+                            if !inside {
+                                return tx.live_only();
                             }
+                            // On the way into another row's list, this row waits.
+                            if let Some((aim, Some(open))) = &aim
+                                && *open != own
+                                && let Some(wait) = aim.borrow_mut().0.remaining_grace(&list, open, tx.clock())
+                            {
+                                tx.defer_hover_enter(wait);
+                                return tx.live_only();
+                            }
+                            rest(s, to.clone());
                         });
                         if open && let Some(rows) = r.rows.take() {
                             open_rows = Some((key, r.label.clone(), rows, set.clone()));
@@ -362,8 +409,11 @@ impl<S: 'static> Popup<S> {
         // since a surface with a press of its own would be one button to assistive technology.
         let ground = el().key("ground").pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).a11y_hidden().cursor(rune::Cursor::Default).on_press(|_: &mut S| {});
         let mut surface = paint(surface, &t.mat.floating.base).child(ground).child(list);
+        if let Some((aim, _)) = &aim {
+            surface = aimed(surface, aim, &self.key, None);
+        }
         if let Some((row, name, rows, set)) = open_rows {
-            surface = surface.child(beside_list(t, &row, name, rows, set, close.clone()));
+            surface = surface.child(beside_list(t, &row, name, rows, set, &self.key, close.clone()));
         }
         surface.on_key(move |s: &mut S, k: &KeyEvent, tx: &mut Tx| match &k.key {
             Key::Left | Key::Escape if back.is_some() => {
@@ -433,11 +483,11 @@ fn opens_within<S: 'static>(e: El, key: &str, set: SetBeside<S>) -> El {
 }
 
 /// The list open beside the row keyed `row`. It is part of the list's own surface, so both close together.
-fn beside_list<S: 'static>(t: &Theme, row: &str, name: String, rows: Vec<Entry<S>>, set: SetBeside<S>, close: Press<S>) -> El {
+fn beside_list<S: 'static>(t: &Theme, row: &str, name: String, rows: Vec<Entry<S>>, set: SetBeside<S>, from: &str, close: Press<S>) -> El {
     let mut popup = Popup::<S>::new(format!("{row}-rows"), "menu", name);
     popup.entries = rows;
     let back = row.to_owned();
-    let surface = popup.surface(t, close);
+    let surface = aimed(popup.surface(t, close), &aim(), &format!("{row}-rows"), Some(from));
     // Around the surface, whose own keys (typing a letter, Tab) go first.
     let holder = col().key(format!("{row}-rows")).shrink().min_h(0.0).child(surface).on_key(move |s: &mut S, k: &KeyEvent, tx: &mut Tx| {
         if !matches!(k.key, Key::Left | Key::Escape) {

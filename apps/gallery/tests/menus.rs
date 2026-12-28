@@ -151,6 +151,22 @@ fn a_row_opens_a_list_beside_it_for_the_pointer_and_for_the_keys() {
     rt.pointer_move(cx, cy);
     settle(&mut rt);
     assert!(drawn(&rt, list).is_none(), "another row was rested on");
+    // A slow hand on its way into a list keeps it, however long it is over another row; one that stops there gets that row.
+    rt.pointer_move(x, y);
+    settle(&mut rt);
+    let row = drawn(&rt, "dropdown-deep-move").unwrap();
+    let (from, to) = ([row[0] + 8.0, y], [row[0] + row[2] - 2.0, y + row[3]]);
+    rt.pointer_move(from[0], from[1]);
+    for step in 1..=10 {
+        let k = step as f32 / 10.0;
+        rt.pointer_move(from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k);
+        for _ in 0..18 {
+            rt.frame(1.0 / 60.0);
+        }
+        assert!(drawn(&rt, list).is_some(), "still open at step {step} of the way");
+    }
+    settle(&mut rt);
+    assert!(drawn(&rt, list).is_none(), "the hand stopped on another row");
     // A list is as wide as its words, also beside a narrower one.
     let (ox, oy) = rt.find("dropdown-deep-old").unwrap();
     rt.pointer_move(ox, oy);
