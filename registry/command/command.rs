@@ -1,4 +1,4 @@
-//! rune-ui registry: command 0.13.0. Copied into your app by `rune-ui add command`; yours to change. Needs: kbd.
+//! rune-ui registry: command 0.14.0. Copied into your app by `rune-ui add command`; yours to change. Needs: kbd.
 //!
 //! A command palette: a search over grouped results. The **floating** material; the search is a bare line over a hairline (the panel is
 //! the well's frame); the highlighted row takes the selected wash; shortcuts are `Kbd` caps. `build` draws it inline; `dialog` mounts
@@ -12,6 +12,8 @@
 //!   drawn semibold ([`Match::Words`] keeps the older rule: every word appears in the label). Rows inside a section are ranked.
 //! * **Keys.** Up and Down move (and wrap), Return chooses (`on_select`), Command+Return is the alternate (`on_alt`: "open in the
 //!   pane"), Escape closes. `hint(keys, words)` adds a footer that says so.
+//! * **The list follows the keys.** Up and Down scroll the list to the highlighted row, so Return never takes a row nobody sees. `room(points)` is the most
+//!   height of the whole panel, for a low window: the list is shorter then.
 //! * **Empty query.** `recents(&[keys])` shows those items first under "Recent" (in that order) before the rest.
 //! * **Under the search.** `under_search(el)` puts your own strip (category tabs) between the search line and the list, in the one surface.
 //! * **Loading.** `loading(true)` turns on a spinner in the field and keeps the rows that are there while slower ones arrive; with
@@ -272,6 +274,9 @@ pub fn search<'a>(items: &'a [CommandItem], query: &str, mode: Match) -> Vec<Hit
 /// The tallest the list is, in points, before it scrolls.
 const LIST_MAX: f32 = 360.0;
 
+/// And the least where there is little room ([`Command::room`]): a row and the heading over it.
+const LIST_MIN: f32 = 72.0;
+
 /// How many headings the shown rows have (a heading's row sits above each run of one group).
 fn sections_of(shown: &[(String, Hit<'_>)]) -> f32 {
     let mut n = 0;
@@ -316,6 +321,7 @@ pub struct Command<'a, S: 'static> {
     empty: String,
     width: f32,
     top: f32,
+    room: Option<f32>,
     mode: Match,
     limit: usize,
     recents: Vec<String>,
@@ -330,7 +336,7 @@ pub struct Command<'a, S: 'static> {
 
 impl<'a, S: 'static> Command<'a, S> {
     pub fn new(key: impl Into<String>, query: &'a TextEdit, access: impl for<'b> Fn(&'b mut S) -> &'b mut TextEdit + 'static) -> Command<'a, S> {
-        Command { key: key.into(), edit: query, access: Rc::new(access), placeholder: "Type a command or search…".to_owned(), items: &[], highlight: 0, empty: "No results".to_owned(), width: 520.0, top: 96.0, mode: Match::Fuzzy, limit: 50, recents: Vec::new(), recent_label: "Recent".to_owned(), loading: false, under_search: None, hints: Vec::new(), move_to: None, select: None, alt: None }
+        Command { key: key.into(), edit: query, access: Rc::new(access), placeholder: "Type a command or search…".to_owned(), items: &[], highlight: 0, empty: "No results".to_owned(), width: 520.0, top: 96.0, room: None, mode: Match::Fuzzy, limit: 50, recents: Vec::new(), recent_label: "Recent".to_owned(), loading: false, under_search: None, hints: Vec::new(), move_to: None, select: None, alt: None }
     }
 
     pub fn items(mut self, items: &'a [CommandItem]) -> Self {
@@ -362,6 +368,13 @@ impl<'a, S: 'static> Command<'a, S> {
     /// How far down the window the modal sits (default 96 points).
     pub fn top(mut self, points: f32) -> Self {
         self.top = points;
+        self
+    }
+
+    /// The most height the whole panel takes, in points: the list is shorter then and scrolls. Without it the panel is as high as a full list needs, also
+    /// where the window ends before that. What [`Command::under_search`] holds is not counted.
+    pub fn room(mut self, points: f32) -> Self {
+        self.room = Some(points);
         self
     }
 
@@ -447,6 +460,11 @@ impl<'a, S: 'static> Command<'a, S> {
         out
     }
 
+    /// What is around the list: the search line, and the hints under it.
+    fn rest(&self, t: &Theme) -> f32 {
+        t.control.lg + 4.0 + if self.hints.is_empty() { 0.0 } else { t.control.md }
+    }
+
     pub fn build(self, t: &Theme) -> El {
         let shown = self.rows();
         let at = self.highlight.min(shown.len().saturating_sub(1));
@@ -455,6 +473,8 @@ impl<'a, S: 'static> Command<'a, S> {
         let descendant = keys.get(at).map(|k| format!("{}-{k}", self.key));
         let (move_to, select, alt) = (self.move_to.clone(), self.select.clone(), self.alt.clone());
         let n = shown.len();
+        let (prefix, list_key) = (self.key.clone(), format!("{}-list", self.key));
+        let list_max = self.room.map_or(LIST_MAX, |room| (room - self.rest(t)).clamp(LIST_MIN, LIST_MAX));
         let mut input = rune::text_input(self.edit, t.ty.md)
             .key(format!("{}-input", self.key))
             .single_line()
@@ -465,10 +485,16 @@ impl<'a, S: 'static> Command<'a, S> {
             .caret(t.ink(), t.c.accent.fg.alpha(0.28))
             .label("Command")
             .on_edit(rune::edit_access(move |s: &mut S| access(s)))
-            .on_input_key(move |s: &mut S, k: &KeyEvent, _: &mut rune::Tx| {
+            .on_input_key(move |s: &mut S, k: &KeyEvent, tx: &mut rune::Tx| {
                 match k.key {
-                    Key::Down if n > 0 => move_to.as_ref().map(|f| f(s, (at + 1) % n)).is_some(),
-                    Key::Up if n > 0 => move_to.as_ref().map(|f| f(s, (at + n - 1) % n)).is_some(),
+                    Key::Down | Key::Up if n > 0 => {
+                        let Some(f) = &move_to else { return false };
+                        let to = if k.key == Key::Down { at + 1 } else { at + n - 1 } % n;
+                        f(s, to);
+                        // The list follows: Return never takes a row nobody sees. With the first row its heading shows too.
+                        tx.scroll_into_view_in(list_key.clone(), if to == 0 { format!("{prefix}-list-0") } else { format!("{prefix}-{}", keys[to]) });
+                        true
+                    }
                     Key::Enter => {
                         let on = if k.mods.cmd { alt.as_ref() } else { select.as_ref() };
                         match (keys.get(at), on) {
@@ -489,7 +515,7 @@ impl<'a, S: 'static> Command<'a, S> {
         if self.loading {
             search = search.child(spinner_in(t, t.control.icon, t.ink_faint(), "Searching"));
         }
-        let mut list = col().key(format!("{}-list", self.key)).role("listbox").label("Commands").busy(self.loading).w_full().max_h(LIST_MAX).padding(t.space.at(1.5)).gap(1.0).clip_rounded(0.0).scroll(rune::ScrollSpec { stick_bottom: false });
+        let mut list = col().key(format!("{}-list", self.key)).role("listbox").label("Commands").busy(self.loading).w_full().max_h(list_max).padding(t.space.at(1.5)).gap(1.0).clip_rounded(0.0).scroll(rune::ScrollSpec { stick_bottom: false });
         if shown.is_empty() {
             let words = if self.loading { "Searching…".to_owned() } else { self.empty.clone() };
             list = list.child(row().w_full().h(64.0).center().child(text(words).font(t.ty.base).color(t.ink_muted())));
@@ -506,7 +532,7 @@ impl<'a, S: 'static> Command<'a, S> {
             let item = hit.item;
             if section.as_ref().is_none_or(|(h, _)| h != heading) {
                 close(section.take(), &mut sections);
-                let head = row().h(28.0).px(t.space.at(2.5)).center_y().child(text(heading.clone()).font(weight(t.ty.xs, t.ty.medium)).color(t.ink_faint()).role("heading").level(3).label(heading.clone()));
+                let head = row().key(format!("{}-list-{i}", self.key)).h(28.0).px(t.space.at(2.5)).center_y().child(text(heading.clone()).font(weight(t.ty.xs, t.ty.medium)).color(t.ink_faint()).role("heading").level(3).label(heading.clone()));
                 section = Some((heading.clone(), col().role("group").label(heading.clone()).w_full().gap(1.0).child(head)));
             }
             let st = States { selected: i == at, ..States::default() };
@@ -545,13 +571,13 @@ impl<'a, S: 'static> Command<'a, S> {
         }
         close(section.take(), &mut sections);
         list = list.children(sections);
-        // A list taller than its 360 points ends in a row cut in half; its bottom edge fades so that reads as "more below", and the
-        // space after the last row is as deep as the fade (a spacer in the scroll, since a scroller's own padding is not scrolled), so at the end of the scroll the last row is whole. A short list has neither.
+        // A list taller than its most height ends in a row cut in half; its bottom edge fades so that reads as "more below", and the
+        // space after the last row is as deep as the fade (a spacer in the scroll, since a scroller's own padding is not scrolled), so at the end of the scroll the last row is whole; the same depth is kept free under a row the keys go to. A short list has none of it.
         let pad = t.space.at(1.5);
         let content = 2.0 * pad + shown.iter().map(|(_, h)| if h.item.subtitle.is_some() { t.metrics.row + t.space.at(4.0) } else { t.metrics.row } + 1.0).sum::<f32>() + sections_of(&shown) * (28.0 + 1.0);
-        if content > LIST_MAX + 0.5 {
+        if content > list_max + 0.5 {
             let fade = t.space.at(5.0);
-            list = list.child(el().w_full().h(fade).a11y_hidden()).clip_fade(0.0, 0.0, 0.0, fade);
+            list = list.child(el().w_full().h(fade).a11y_hidden()).clip_fade(0.0, 0.0, 0.0, fade).scroll_margin(fade);
         }
         let mut p = col().key(self.key.clone()).role("dialog").label("Command palette").w(self.width).radius(t.radius.xl).round_as(t).clip_rounded(t.radius.xl);
         p = paint(p, &t.mat.floating.base).child(search);

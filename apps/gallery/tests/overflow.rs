@@ -3,7 +3,7 @@
 
 use gallery::ui;
 use gallery::ui::command::{Command, CommandItem};
-use rune::{Cx, El, Env, Runtime, TextEdit, col};
+use rune::{Cx, El, Env, Key, KeyEvent, Mods, Runtime, TextEdit, col};
 use rune_ui_style::Theme;
 
 const W: f32 = 760.0;
@@ -31,6 +31,8 @@ struct Probe {
     rows: usize,
     side: ui::sheet::Side,
     edit: TextEdit,
+    at: usize,
+    room: Option<f32>,
 }
 
 fn rows(n: usize) -> Vec<El> {
@@ -62,7 +64,7 @@ fn sheet_view(p: &Probe, _: &mut Cx<Probe>) -> El {
 }
 
 fn run(view: fn(&Probe, &mut Cx<Probe>) -> El, rows: usize, side: ui::sheet::Side) -> Runtime<Probe> {
-    let mut rt = Runtime::new(Probe { rows, side, edit: TextEdit::default() }, view, (W, H), Env { system_dark: false, scale: 1.0 });
+    let mut rt = Runtime::new(Probe { rows, side, edit: TextEdit::default(), at: 0, room: None }, view, (W, H), Env { system_dark: false, scale: 1.0 });
     settle(&mut rt);
     rt
 }
@@ -105,7 +107,11 @@ fn a_tall_side_sheet_and_a_tall_bottom_sheet_keep_their_footer_in_the_window() {
 fn palette_view(p: &Probe, _: &mut Cx<Probe>) -> El {
     let t = theme();
     let items: Vec<CommandItem> = (0..p.rows).map(|i| CommandItem::new(format!("c{i}"), format!("Command {i}"), "Actions")).collect();
-    col().w_full().h_full().child(Command::<Probe>::new("pal", &p.edit, |s: &mut Probe| &mut s.edit).items(&items).build(&t))
+    let mut palette = Command::<Probe>::new("pal", &p.edit, |s: &mut Probe| &mut s.edit).items(&items).highlight(p.at).on_highlight(|s: &mut Probe, i| s.at = i).hint("↩", "Open");
+    if let Some(room) = p.room {
+        palette = palette.room(room);
+    }
+    col().w_full().h_full().child(palette.build(&t))
 }
 
 #[test]
@@ -126,4 +132,32 @@ fn a_long_palette_list_ends_clear_of_its_bottom_fade_and_a_short_one_has_no_extr
     let rt = run(palette_view, 3, ui::sheet::Side::Right);
     let (list, last) = (drawn(&rt, "pal-list"), drawn(&rt, "pal-c2"));
     assert!(list[1] + list[3] - (last[1] + last[3]) < t.space.at(3.0), "a short list keeps its ordinary padding: {list:?} {last:?}");
+}
+
+#[test]
+fn the_row_return_takes_is_in_sight_and_a_low_window_gets_a_shorter_list() {
+    let t = theme();
+    let fade = t.space.at(5.0);
+    let mut rt = run(palette_view, 40, ui::sheet::Side::Right);
+    for room in [None, Some(240.0)] {
+        rt.update(move |s, _| (s.room, s.at) = (room, 0));
+        settle(&mut rt);
+        if let Some(room) = room {
+            let panel = drawn(&rt, "pal");
+            assert!((panel[3] - room).abs() < 3.0, "the panel is as high as it may be: {panel:?}");
+        }
+        rt.update(|_, tx| tx.focus("pal-input", true));
+        settle(&mut rt);
+        // Down past the last one, so that it wraps, and up again the same way.
+        for key in [Key::Down, Key::Up] {
+            for _ in 0..41 {
+                rt.key(KeyEvent { key: key.clone(), mods: Mods::default() });
+                settle(&mut rt);
+                let at = rt.state.at;
+                let (list, row) = (drawn(&rt, "pal-list"), drawn(&rt, &format!("pal-c{at}")));
+                assert!(row[1] >= list[1] - 0.5 && row[1] + row[3] <= list[1] + list[3] - fade + 0.5, "row {at} is seen, clear of the fade: {row:?} in {list:?}");
+                assert!(at != 0 || drawn(&rt, "pal-list-0")[1] >= list[1] - 0.5, "with the first row its heading shows");
+            }
+        }
+    }
 }
