@@ -1,11 +1,12 @@
-//! rune-ui registry: command 0.14.0. Copied into your app by `rune-ui add command`; yours to change. Needs: kbd.
+//! rune-ui registry: command 0.15.0. Copied into your app by `rune-ui add command`; yours to change. Needs: kbd.
 //!
 //! A command palette: a search over grouped results. The **floating** material; the search is a bare line over a hairline (the panel is
 //! the well's frame); the highlighted row takes the selected wash; shortcuts are `Kbd` caps. `build` draws it inline; `dialog` mounts
 //! it as a modal near the top of the window (Rune's `El::modal`: focus trapped, Escape and a press outside close it).
 //!
 //! * **Rows.** A leading element (your own: a status mark, a portrait; or an icon), a title, an optional quiet second line
-//!   (`subtitle`), a trailing hint in words (`hint`: "2m", "settled") and a shortcut. Results sit in sections with headings, in the
+//!   (`subtitle`), a trailing hint in words (`hint`: "2m", "settled") and a shortcut. Where the lead shows how a row stands,
+//!   `spoken_state` says it to assistive technology. Results sit in sections with headings, in the
 //!   order the sections first appear in your items.
 //! * **Matching.** Fuzzy by default: every word of the query must match the title, the subtitle or the item's `keywords`, in order
 //!   but not touching ("lgn" finds "Fix the login redirect"); word starts and runs of letters rank higher. The letters that matched are
@@ -45,8 +46,10 @@ pub struct CommandItem {
     /// A quiet second line under the title.
     pub subtitle: Option<String>,
     /// Your own leading element (a status mark, a portrait) in place of the icon, centred in the icon's column and hidden from
-    /// assistive technology (the row's name says what it shows).
+    /// assistive technology (say what it shows with `spoken_state`).
     pub lead: Option<El>,
+    /// How the row stands, in a word or two ("working", "needs you"): said after the title to assistive technology, drawn nowhere.
+    pub spoken_state: Option<String>,
     /// Words at the row's end ("2m", "settled").
     pub hint: Option<String>,
     /// Words that find the row without being shown.
@@ -61,7 +64,7 @@ impl std::fmt::Debug for CommandItem {
 
 impl CommandItem {
     pub fn new(key: impl Into<String>, label: impl Into<String>, group: impl Into<String>) -> CommandItem {
-        CommandItem { key: key.into(), label: label.into(), group: group.into(), icon: None, shortcut: None, subtitle: None, lead: None, hint: None, keywords: None }
+        CommandItem { key: key.into(), label: label.into(), group: group.into(), icon: None, shortcut: None, subtitle: None, lead: None, spoken_state: None, hint: None, keywords: None }
     }
 
     pub fn icon(mut self, i: &'static Icon) -> Self {
@@ -81,6 +84,11 @@ impl CommandItem {
 
     pub fn lead(mut self, e: El) -> Self {
         self.lead = Some(e);
+        self
+    }
+
+    pub fn spoken_state(mut self, s: impl Into<String>) -> Self {
+        self.spoken_state = Some(s.into());
         self
     }
 
@@ -538,7 +546,12 @@ impl<'a, S: 'static> Command<'a, S> {
             let st = States { selected: i == at, ..States::default() };
             let two = item.subtitle.is_some();
             let h = if two { t.metrics.row + t.space.at(4.0) } else { t.metrics.row };
-            let mut r = row().key(format!("{}-{}", self.key, item.key)).role("option").label(item.label.clone()).position_in_set(i + 1, n).focus_selected(i == at).h(h).px(t.metrics.pad_md - 4.0).gap(t.metrics.gap).center_y().radius(t.radius.md).round_as(t);
+            // A screen reader hears how it stands as part of the name: a description may be left unread.
+            let name = match &item.spoken_state {
+                Some(state) => format!("{}, {state}", item.label),
+                None => item.label.clone(),
+            };
+            let mut r = row().key(format!("{}-{}", self.key, item.key)).role("option").label(name).position_in_set(i + 1, n).focus_selected(i == at).h(h).px(t.metrics.pad_md - 4.0).gap(t.metrics.gap).center_y().radius(t.radius.md).round_as(t);
             if let Some(sub) = &item.subtitle {
                 r = r.description(sub.clone());
             }

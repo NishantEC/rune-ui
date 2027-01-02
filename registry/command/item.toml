@@ -2,7 +2,7 @@
 schema = 1
 name = "command"
 title = "Command"
-version = "0.14.0"
+version = "0.15.0"
 type = "component"
 group = "overlays"
 description = "A command palette: grouped results with a leading element, subtitle, hint and shortcut, fuzzy matching with the matched letters marked, recents, a loading state and an alternate choice."
@@ -20,11 +20,11 @@ stories = ["button"]
 [[files]]
 path = "command.rs"
 target = "src/ui/command.rs"
-sha256 = "d39641a7e3660b04b1015633b5e5bd93fee821a5888e9d21d3ddf2408735626d"
+sha256 = "90d2991d76342fc97e52cf5dadc461c86194effb848875578f4734a3688f1ca9"
 
 # Copied only once the gallery block is installed.
 [[files]]
 path = "stories.rs"
 target = "src/ui/stories/command.rs"
 role = "story"
-sha256 = "00a13fa4460ed065f0389cf3eb35c373eb5b5192b94dcdd0dff0c7975c6ea1d3"
+sha256 = "0983192c142a5892746cd831f11fea84d39a2ebd40a0698f73de3aac9da860d7"

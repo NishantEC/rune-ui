@@ -522,6 +522,9 @@ fn a_row_has_a_lead_a_title_over_a_second_line_a_hint_and_says_its_place() {
     let node = ax(&tree_of(&rt), "command-fuzzy-t1").unwrap().to_string();
     assert!(node.contains("Fix the login redirect") && node.contains("acme-web · Working") && node.contains("\"position\":1"), "named, described and placed: {node}");
     assert_eq!(info(&rt, "command-fuzzy-t1").role, "option");
+    // What the lead shows is said with the name, where the item says it.
+    assert_eq!(info(&rt, "command-inline-third").label.as_deref(), Some("Review ENG-123, done"));
+    assert_eq!(info(&rt, "command-inline-t1").label.as_deref(), Some("Fix the login redirect"));
     // One-line rows keep the old height.
     assert_eq!(drawn(&rt, "command-inline-new")[3], t.metrics.row);
 }
